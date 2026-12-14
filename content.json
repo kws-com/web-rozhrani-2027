@@ -42,19 +42,22 @@
         "initials": "PJ",
         "role": "Průvodce dnem",
         "name": "Petr „Jezevec“ Pouchlý",
-        "bio": "Herní designér od dětství, bývalý korporátčík z telekomunikací, freelancer, sériový podnikatel a business mentor. Věří v design thinking a v to, že potřeba hrát si nemá věk. Celým dnem vás provede stejně jako loni."
+        "bio": "Herní designér od dětství, bývalý korporátčík z telekomunikací, freelancer, sériový podnikatel a business mentor. Věří v design thinking a v to, že potřeba hrát si nemá věk. Celým dnem vás provede stejně jako loni.",
+        "photo": "assets/rzhr27-pouchly.webp"
       },
       {
         "initials": "FG",
         "role": "Serious game za milion",
         "name": "Filip Gábor",
-        "bio": "Case study z praxe. Jak jsme navrhli a odehráli celodenní serious game s rozpočtem 1,3 milionu korun a proč z toho teď všichni máme PTSD."
+        "bio": "Case study z praxe. Jak jsme navrhli a odehráli celodenní serious game s rozpočtem 1,3 milionu korun a proč z toho teď všichni máme PTSD.",
+        "photo": "assets/rzhr27-gabor.webp"
       },
       {
         "initials": "MP+JB",
         "role": "Business war games",
         "name": "Michaela Picková a Jan Bartovský",
-        "bio": "Michaela a Jan z functi-on přiblíží, jak ve firmách pracují s konceptem war gamingu v rámci dvou- až třídenních facilitovaných simulací."
+        "bio": "Michaela a Jan z functi-on přiblíží, jak ve firmách pracují s konceptem war gamingu v rámci dvou- až třídenních facilitovaných simulací.",
+        "photo": "assets/rzhr27-pickova-bartovsky.webp"
       },
       {
         "initials": "?",
@@ -171,43 +174,52 @@
     "title": "Fotogalerie",
     "linkLabel": "Fotogalerie",
     "linkUrl": "https://www.fotimeoba.com/Report/RozHrani-2026-Musilka-Brno",
-    "note": "Fotky z minulých ročníků doplníme do repa. Zatím zástupné obdélníky.",
+    "note": "Momentky z ročníku 2026.",
     "items": [
       {
-        "src": "",
-        "alt": "Fotka 1: pódium"
+        "src": "assets/gallery/rzhr26-foto-1.webp",
+        "thumb": "assets/gallery/thumbs/rzhr26-foto-1.webp",
+        "alt": "Rozhraní 2026, fotka 1 z 9"
       },
       {
-        "src": "",
-        "alt": "Fotka 2: hráči u stolu"
+        "src": "assets/gallery/rzhr26-foto-2.webp",
+        "thumb": "assets/gallery/thumbs/rzhr26-foto-2.webp",
+        "alt": "Rozhraní 2026, fotka 2 z 9"
       },
       {
-        "src": "",
-        "alt": "Fotka 3: networking"
+        "src": "assets/gallery/rzhr26-foto-3.webp",
+        "thumb": "assets/gallery/thumbs/rzhr26-foto-3.webp",
+        "alt": "Rozhraní 2026, fotka 3 z 9"
       },
       {
-        "src": "",
-        "alt": "Fotka 4: workshop"
+        "src": "assets/gallery/rzhr26-foto-4.webp",
+        "thumb": "assets/gallery/thumbs/rzhr26-foto-4.webp",
+        "alt": "Rozhraní 2026, fotka 4 z 9"
       },
       {
-        "src": "",
-        "alt": "Fotka 5: debrief"
+        "src": "assets/gallery/rzhr26-foto-5.webp",
+        "thumb": "assets/gallery/thumbs/rzhr26-foto-5.webp",
+        "alt": "Rozhraní 2026, fotka 5 z 9"
       },
       {
-        "src": "",
-        "alt": "Fotka 6: afterparty"
+        "src": "assets/gallery/rzhr26-foto-6.webp",
+        "thumb": "assets/gallery/thumbs/rzhr26-foto-6.webp",
+        "alt": "Rozhraní 2026, fotka 6 z 9"
       },
       {
-        "src": "",
-        "alt": "Fotka 7: workshop"
+        "src": "assets/gallery/rzhr26-foto-7.webp",
+        "thumb": "assets/gallery/thumbs/rzhr26-foto-7.webp",
+        "alt": "Rozhraní 2026, fotka 7 z 9"
       },
       {
-        "src": "",
-        "alt": "Fotka 8: hráči"
+        "src": "assets/gallery/rzhr26-foto-8.webp",
+        "thumb": "assets/gallery/thumbs/rzhr26-foto-8.webp",
+        "alt": "Rozhraní 2026, fotka 8 z 9"
       },
       {
-        "src": "",
-        "alt": "Fotka 9: pódium"
+        "src": "assets/gallery/rzhr26-foto-9.webp",
+        "thumb": "assets/gallery/thumbs/rzhr26-foto-9.webp",
+        "alt": "Rozhraní 2026, fotka 9 z 9"
       }
     ]
   },

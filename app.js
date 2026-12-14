@@ -90,7 +90,9 @@
         h('article', { class: 'speaker' },
           h('span', { class: 'tab', text: p.role }),
           h('div', { class: 'sp-body' },
-            h('div', { class: 'avatar', 'aria-hidden': 'true', text: p.initials }),
+            /* Fotka (p.photo) je plnobarevná a překrývá iniciály; když soubor chybí nebo se nenačte, zůstanou iniciály. */
+            h('div', { class: 'avatar', 'aria-hidden': 'true', text: p.initials },
+              p.photo && h('img', { onerror: (e) => e.currentTarget.remove(), src: p.photo, alt: '', loading: 'lazy', decoding: 'async' })),
             h('div', { class: 'txt' }, h('h4', { text: p.name }), h('p', { text: p.bio })))
         )))
     );
@@ -168,13 +170,21 @@
 
   /* ---------- galerie + lightbox ---------- */
   let lbIndex = 0, lbOpener = null;
+  /* Náhledy galerie se stahují až ~300 px před viewportem (nativní loading="lazy" je v prohlížečích příliš štědré). */
+  const galIO = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) return;
+    e.target.src = e.target.dataset.src; galIO.unobserve(e.target);
+  }), { rootMargin: '300px 0px' }) : null;
+  const lazyImg = (img) => { galIO ? galIO.observe(img) : (img.src = img.dataset.src); return img; };
+
   function renderGallery() {
     const g = C.gallery;
     $('#galerie').append(
       head('gal-h', g.title, g.note),
       h('div', { class: 'gal' }, g.items.map((it, i) =>
         h('button', { class: 'thumb', type: 'button', 'aria-label': `Otevřít: ${it.alt}`, onclick: (e) => openLb(i, e.currentTarget) },
-          it.src ? h('img', { src: it.src, alt: it.alt, loading: 'lazy' }) : h('div', { class: 'ph' }, h('span', { text: String(i + 1).padStart(2, '0') }))))),
+          /* Náhled = malý soubor it.thumb (když existuje), plná fotka it.src se stahuje až v lightboxu. */
+          it.src ? lazyImg(h('img', { onerror: (e) => { const im = e.currentTarget; if (im.getAttribute('src') !== it.src) im.src = it.src; }, 'data-src': it.thumb || it.src, alt: it.alt, decoding: 'async' })) : h('div', { class: 'ph' }, h('span', { text: String(i + 1).padStart(2, '0') }))))),
       g.linkUrl && h('div', { class: 'gal-more' }, h('a', { class: 'btn', href: g.linkUrl, target: '_blank', rel: 'noopener noreferrer', text: g.linkLabel || 'Fotogalerie' }))
     );
   }
