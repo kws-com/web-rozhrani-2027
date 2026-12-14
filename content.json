@@ -1,0 +1,576 @@
+{
+  "event": {
+    "name": "Rozhraní 2027",
+    "dateLabel": "10. 6. 2027",
+    "place": "Brno",
+    "edition": "Třetí ročník konference o serious games",
+    "tagline": "Hry, které mění firmy, lidi i byznys",
+    "lead": "Jeden den o interaktivních technikách, facilitaci a hrách, jejichž smyslem je rozvoj. Osobní, týmový i celofiremní. V Brně, na počátku léta."
+  },
+  "info": {
+    "title": "Co je Rozhraní",
+    "paragraphs": [
+      "Konference o serious games pro B2B a efektivní týmy. Třetí ročník, jeden den v Brně, 10. 6. 2027.",
+      "Rozhraní zůstává nekomerční a komunitní. Na pódiu se neprodává. Chceme pohledy z praxe: co funguje, co nefunguje a proč. Klidně i faily, protože z nich se člověk naučí nejvíc."
+    ],
+    "audienceTitle": "Pro koho",
+    "audience": "Pro všechny, kdo používají hry k učení, rozvoji a změně: lidi z HR a L&D, lektory, facilitátory, manažery a tvůrce firemních simulací.",
+    "facts": [
+      {
+        "label": "Termín",
+        "value": "10. 6. 2027"
+      },
+      {
+        "label": "Místo",
+        "value": "Brno"
+      },
+      {
+        "label": "Formát",
+        "value": "1 den, pódium + workshopy"
+      },
+      {
+        "label": "Jazyk",
+        "value": "čeština, slovenština"
+      }
+    ]
+  },
+  "speakers": {
+    "title": "Kdo už je potvrzený",
+    "note": "Další řečníky odhalíme začátkem roku 2027.",
+    "items": [
+      {
+        "initials": "PJ",
+        "role": "Průvodce dnem",
+        "name": "Petr „Jezevec“ Pouchlý",
+        "bio": "Herní designér od dětství, bývalý korporátčík z telekomunikací, freelancer, sériový podnikatel a business mentor. Věří v design thinking a v to, že potřeba hrát si nemá věk. Celým dnem vás provede stejně jako loni."
+      },
+      {
+        "initials": "FG",
+        "role": "Serious game za milion",
+        "name": "Filip Gábor",
+        "bio": "Case study z praxe. Jak jsme navrhli a odehráli celodenní serious game s rozpočtem 1,3 milionu korun a proč z toho teď všichni máme PTSD."
+      },
+      {
+        "initials": "MP+JB",
+        "role": "Business war games",
+        "name": "Michaela Picková a Jan Bartovský",
+        "bio": "Michaela a Jan z functi-on přiblíží, jak ve firmách pracují s konceptem war gamingu v rámci dvou- až třídenních facilitovaných simulací."
+      },
+      {
+        "initials": "?",
+        "role": "Odhalíme začátkem roku",
+        "name": "A další",
+        "bio": "Řečníky z praxe, kteří se nebojí mluvit i o tom, co nevyšlo, představíme během ledna a února."
+      }
+    ]
+  },
+  "topics": {
+    "title": "Témata",
+    "note": "Pracovní seznam, finální program doplníme s řečníky.",
+    "items": [
+      {
+        "title": "Serious games ve firmách",
+        "text": "Kdy hra funguje jako rozvojový nástroj a kdy je jen zábava s logem firmy."
+      },
+      {
+        "title": "Facilitace a debrief",
+        "text": "Hra je polovina práce. Druhá polovina je reflexe, která z ní dělá změnu."
+      },
+      {
+        "title": "Business war games",
+        "text": "Vícedenní facilitované simulace a to, jak se z nich dostat k rozhodnutím."
+      },
+      {
+        "title": "Case studies a faily",
+        "text": "Co jsme odehráli, kolik to stálo a co bychom příště udělali jinak."
+      },
+      {
+        "title": "Digitální a hybridní hry",
+        "text": "Gamifikace, která funguje, a ta, která jen přidává kliknutí."
+      },
+      {
+        "title": "Měření dopadu",
+        "text": "Jak poznat, že hra něco změnila, a jak to říct vedení."
+      }
+    ]
+  },
+  "playground": {
+    "title": "Rozhraní: Playground",
+    "lead": "Od února do května pořádáme otevřené akce, na kterých si serious games zkusíte na vlastní kůži: hrajeme, trénujeme a potkáváme se. Kartičkový meetup je zdarma. Na ostatní akce máte se vstupenkou na Rozhraní 50 % slevu.",
+    "discountPercent": 50,
+    "discountLabel": "−50 % se vstupenkou na Rozhraní",
+    "sampleNote": "Termíny jsou návrh a ještě je potvrzujeme.",
+    "events": [
+      {
+        "id": "pg-01",
+        "title": "Networking: Bullshitting",
+        "start": "2027-02-09T17:30",
+        "end": "2027-02-09T20:00",
+        "place": "CoM, Bartošova 3, Brno",
+        "description": "Networkingový večer nad hrou. Potkáte lidi z oboru a nikdo po vás nebude chtít vizitku.",
+        "price": 590
+      },
+      {
+        "id": "pg-02",
+        "title": "Trénuje: Vizuální facilitace",
+        "start": "2027-03-10T17:30",
+        "end": "2027-03-10T20:30",
+        "place": "CoM, Bartošova 3, Brno",
+        "description": "Trénink vizuální facilitace. Zkusíte si kreslit, strukturovat a vést skupinu obrazem.",
+        "price": 1290
+      },
+      {
+        "id": "pg-03",
+        "title": "Hraje: Via Legata",
+        "start": "2027-03-16T17:30",
+        "end": "2027-03-16T20:30",
+        "place": "CoM, Bartošova 3, Brno",
+        "description": "Hrajeme Via Legata a pak si o hře povídáme.",
+        "price": 1290
+      },
+      {
+        "id": "pg-04",
+        "title": "Hraje: Playing Lean 2",
+        "start": "2027-04-15T17:30",
+        "end": "2027-04-15T20:30",
+        "place": "CoM, Bartošova 3, Brno",
+        "description": "Hrajeme Playing Lean a po hře ji společně rozebereme.",
+        "price": 1290
+      },
+      {
+        "id": "pg-05",
+        "title": "Trénuje: Gamestorming",
+        "start": "2027-04-27T17:30",
+        "end": "2027-04-27T20:30",
+        "place": "CoM, Bartošova 3, Brno",
+        "description": "Trénink hravých technik z Gamestormingu, které se hodí na porady i workshopy.",
+        "price": 1290
+      },
+      {
+        "id": "pg-06",
+        "title": "Hraje: Karavana",
+        "start": "2027-05-11T17:30",
+        "end": "2027-05-11T20:30",
+        "place": "CoM, Bartošova 3, Brno",
+        "description": "Hrajeme Karavanu a pak rozebereme, co jsme z ní vytěžili.",
+        "price": 1290
+      },
+      {
+        "id": "pg-07",
+        "title": "Networking: Kartičkový meetup",
+        "start": "2027-05-27T17:30",
+        "end": "2027-05-27T20:00",
+        "place": "CoM, Bartošova 3, Brno",
+        "description": "Volné setkání nad kartičkovými hrami. Vstup je zdarma.",
+        "price": 0
+      }
+    ],
+    "footnote": "Slevu uplatníte kódem nebo voucherem ke vstupence na Rozhraní. Odhlásíte-li se nejpozději 14 dní předem, vrátíme vám celou platbu. Později platba propadá, ale můžete poslat náhradníka."
+  },
+  "gallery": {
+    "title": "Fotogalerie",
+    "linkLabel": "Fotogalerie",
+    "linkUrl": "https://www.fotimeoba.com/Report/RozHrani-2026-Musilka-Brno",
+    "note": "Fotky z minulých ročníků doplníme do repa. Zatím zástupné obdélníky.",
+    "items": [
+      {
+        "src": "",
+        "alt": "Fotka 1: pódium"
+      },
+      {
+        "src": "",
+        "alt": "Fotka 2: hráči u stolu"
+      },
+      {
+        "src": "",
+        "alt": "Fotka 3: networking"
+      },
+      {
+        "src": "",
+        "alt": "Fotka 4: workshop"
+      },
+      {
+        "src": "",
+        "alt": "Fotka 5: debrief"
+      },
+      {
+        "src": "",
+        "alt": "Fotka 6: afterparty"
+      },
+      {
+        "src": "",
+        "alt": "Fotka 7: workshop"
+      },
+      {
+        "src": "",
+        "alt": "Fotka 8: hráči"
+      },
+      {
+        "src": "",
+        "alt": "Fotka 9: pódium"
+      }
+    ]
+  },
+  "testimonials": {
+    "title": "Řekli o nás",
+    "items": [
+      {
+        "quote": "Konference o serious games, co se nebrala vážně 🤩 Zajímaví lidé jak na pódiu, tak v hledišti. Přednášející, kteří místo ohánění se buzzwordy sdíleli praktické tipy a zkušenosti z praxe. Chutné(!) občerstvení i pro lidi, co nejí maso 🤯 Po dlouhé době jsem se na konferenci nenudil a neobracel co chvíli oči v sloup. (Ano, jsem trošku hater 🫣)",
+        "name": "Matěj Malecha",
+        "role": "designér služeb"
+      },
+      {
+        "quote": "Konference, která si na nic nehraje. Zato si na ní hrajete vy. Pro mě úžasný vhled do designu rozvoje.",
+        "name": "Míša Sirotková",
+        "role": "People & Culture, Impact Hub"
+      },
+      {
+        "quote": "Na Rozhraní jsem potkal fantastickou skupinu lidí, kteří na punk, hravě, občas v kostýmech a zcela bez ostychu sdíleli svoje know how, osvědčené postupy i fuckupy.",
+        "name": "Jiří Veselý",
+        "role": "specialista business procesů"
+      },
+      {
+        "quote": "Bavit se o organizacích v metafoře her je překvapivě užitečné. Složitý systém vztahů a rozličných cílů se tak stává strukturou s přehlednými pravidly.",
+        "name": "Lukáš Jan Němec",
+        "role": "Pábení"
+      },
+      {
+        "quote": "Konference Rozhraní mi přinesla spoustu inspirativních podnětů, jak zapojit herní principy – tedy to, co je pro nás přirozeně zábavné – do práce s týmem i do firemních procesů. A to v prostředí, které skvěle odráželo téma celé akce: bylo hravé, inspirativní a přátelské. Příští rok se určitě vrátím.",
+        "name": "Martin Kožušník",
+        "role": "CEO, Fluidea"
+      }
+    ]
+  },
+  "interest": {
+    "sub": "Rozhraní 2027",
+    "title": "Díky za váš zájem o projekt Rozhraní",
+    "intro": [
+      "Vycházíme z předpokladu, že vás con Rozhraní zaujal. V téhle chvíli nemáme termín pro další ročník. I přesto je zde tenhle formulář, pokud byste rádi zůstali s námi v kontaktu. Toho si vážíme.",
+      "Pole serious games a nasazení herních principů mimo rámec klasických her je u nás v ČR/SK stále relativně nové a roztříštěné. Rádi bychom s vaší pomocí vystavěli platformu a fórum pro výměnu zkušeností a kultivaci designu.",
+      "Moc rádi vás uvidíme na některé z akcí v rámci budování lokální platformy a pokud nám zanecháte na sebe kontakt, ozveme se vám, když budeme něco chystat. Pokud nám doplníte i nějaké informace o vás, vašem zaměření a očekávání, budeme s nimi zodpovědně pracovat při plánování."
+    ],
+    "gdpr": "GDPR: Vaše data použijeme čistě pro organizaci conu Rozhraní a (případných) návazných událostí. Nebudeme vám posílat žádné nerelevantní zprávy ani vaše data šířit kamkoliv dál.",
+    "consent": "Můžeme si uložit váš e-mail pro zaslání informací o dalším ročníku?",
+    "attitudeHint": "Klidně vyberte více možností a nebo se rozepište níže. Všechny role jsou z technických důvodů psané jako mužské, ale pochopitelně jsou myšlené bezpohlavně.",
+    "attitude": [
+      "Hráč",
+      "Designér",
+      "Vývojář",
+      "Pedagog / lektor",
+      "Zadavatel / firma",
+      "Student",
+      "Jen zvědavec"
+    ],
+    "absentHint": "Pokud jste se zúčastnili, nevyplňujte.",
+    "absent": [
+      "Nevěděl jsem o něm",
+      "Nevyšel mi termín",
+      "Cena",
+      "Nezaujalo mě téma",
+      "Jiný důvod"
+    ],
+    "done": "Děkujeme. Ozveme se, až budeme něco chystat.",
+    "stub": "Zkušební průchod, nic se neodeslalo."
+  },
+  "tickets": {
+    "title": "Vstupenka na Rozhraní 2027",
+    "sectionTitle": "Vstupenky",
+    "items": [
+      {
+        "id": "early",
+        "name": "Early bird",
+        "price": 3500,
+        "to": "2027-01-31"
+      },
+      {
+        "id": "regular",
+        "name": "Regular",
+        "price": 3900,
+        "from": "2027-02-01",
+        "to": "2027-04-30"
+      },
+      {
+        "id": "last",
+        "name": "Last minute",
+        "price": 4900,
+        "from": "2027-05-01",
+        "end": "2027-06-10"
+      }
+    ],
+    "sampleNote": "Cena vstupenky je zástupná. Prodej spustíme co nejdřív."
+  },
+  "diet": [
+    "Nemám",
+    "Vegetariánské",
+    "Veganské",
+    "Bezlepkové",
+    "Jiné"
+  ],
+  "informace": {
+    "title": "Informace",
+    "back": "← Zpět na hlavní stránku",
+    "kontakt": {
+      "title": "Kontakt",
+      "intro": "Máte dotaz k akci **Rozhraní**, potřebujete pomoci s registrací nebo s námi chcete probrat možnosti spolupráce? Napište email, nebo přímo zavolejte.",
+      "blocks": [
+        {
+          "title": "Hlavní kontakt",
+          "p": [
+            "Nejrychlejší cesta, jak se s námi spojit:",
+            "[info@courtofmoravia.com](mailto:info@courtofmoravia.com)"
+          ],
+          "note": "Toto je sdílená e-mailová schránka, do které má přístup celý náš organizační tým. Váš dotaz se tak vždy dostane k tomu správnému člověku, který vám odpoví v co nejkratším čase. Tuto adresu doporučujeme využít pro většinu dotazů."
+        },
+        {
+          "title": "Koordinátor akce (Event Director)",
+          "p": [
+            "Pokud potřebujete řešit specifické organizační detaily, individuální požadavky nebo akutní záležitosti, kontaktujte přímo našeho koordinátora."
+          ],
+          "lines": [
+            "**Filip Gábor**",
+            "**E-mail:** XXX@courtofmoravia.com",
+            "**Telefon:** XXX XXX XXX"
+          ]
+        },
+        {
+          "title": "Fakturační údaje",
+          "p": [
+            "Pro potřeby vystavování faktur a oficiální korespondenci:"
+          ],
+          "lines": [
+            "Petr Pouchlý",
+            "Polanka 627, 664 01",
+            "Bílovice nad Svitavou",
+            "IČO: 02726891"
+          ],
+          "note": "Podnikatel zapsaný v živnostenském rejstříku."
+        }
+      ]
+    },
+    "faq": {
+      "title": "FAQ",
+      "intro": "Zde najdete vše podstatné, co potřebujete o Rozhraní vědět. Pokud vám tu něco chybí, napište nám na [info@courtofmoravia.com](mailto:info@courtofmoravia.com).",
+      "groups": [
+        {
+          "title": "1. Základní orientace",
+          "qa": [
+            {
+              "q": "Co je to Rozhraní a v čem se liší od běžných konferencí?",
+              "a": [
+                "Rozhraní není klasická konference, a už vůbec to není volnočasový festival o hraní deskovek. Je to výkladní skříň toho, co se v Česku a na Slovensku dá pomocí her a herního designu dělat ve firmách, ve vzdělávání a v rozvoji lidí. Naším cílem je ukázat „State of the Union“. Přehled, kdo co na trhu dělá, jaké styly serious games existují a jak reálně fungují v praxi. Je to jednoduše nástroj k rozvoji. Vašemu osobnímu i tomu firemnímu."
+              ]
+            },
+            {
+              "q": "Je Rozhraní akce pro hráče deskových her?",
+              "a": [
+                "Ne, deskovky nejsou náplní Rozhraní. Láska k nim vás tu sice nijak nelimituje, ale směřujeme výhradně k profesionálnímu publiku. Akce je navržena pro lidi, kteří serious games využívají nebo chtějí využívat ve své práci. Pokud jste učitel, zástupce neziskovky nebo hobby hráč, jste vítáni a obsah vás jistě obohatí, ale program a networking jsou primárně laděny pro byznys a firemní rozvoj."
+              ]
+            },
+            {
+              "q": "Pro koho je akce primárně určena?",
+              "a": [
+                "Návštěvníky Rozhraní tvoří především dvě skupiny:"
+              ],
+              "list": [
+                "**Zástupci firem**: Majitelé a ředitelé, HR, L&D (Learning & Development), interní lektoři, people manageři, scrum masteři a product owneři.",
+                "**Profesionálové z oboru**: Menší vzdělávací subjekty, vzdělávací agentury, facilitátoři, kouči, psychologové a freelance lektoři. Zkrátka ti, kteří se v oboru už pohybují, chtějí si rozšířit přehled o trhu a poznat další profesionály."
+              ]
+            },
+            {
+              "q": "Musím už o serious games něco vědět, abych mohl(a) přijít?",
+              "a": [
+                "Vůbec ne. Rozhraní je ideální místo pro lidi, kteří se chtějí vzdělávat, poznat trh a rozšířit si obzory. Nezáleží na tom, jestli jste úplný nováček, který hledá první inspiraci, nebo ostřílený profík, který si jde pro hlubší know-how a nové kontakty. Pokud chcete přinést něco nového k vám do firmy, nebo přemýšlíte, zda tímto směrem vůbec investovat, získáte zde za jediný den skvělý průzkum trhu."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "2. Přidaná hodnota a obsah",
+          "qa": [
+            {
+              "q": "Jsem freelancer nebo lektor na volné noze. Co mi účast přinese?",
+              "a": [
+                "Rozhraní je pro vás prostorem pro prohloubení odbornosti a sdílení know-how s kolegy z branže. Dostat na jedno místo tvůrce i kupce znamená obrovskou příležitost k networkingu. Získáte nové kontakty, možnosti spolupráce a uvidíte z první ruky, kam se trh posouvá."
+              ]
+            },
+            {
+              "q": "Pracuji v HR/vzdělávání ve firmě. Co se na Rozhraní naučím?",
+              "a": [
+                "Ukážeme vám konkrétní metody, přístupy a nástroje. Uvidíte výsledky z praxe – co funguje a jak to vypadá, když se hra stane nástrojem. Zjistíte, že serious games nejsou sci-fi, ale existující, dobře uchopitelný formát s jasnou strukturou, který můžete začít okamžitě využívat se svým interním týmem nebo za pomoci externistů."
+              ]
+            },
+            {
+              "q": "Jsem teamleader nebo ředitel menší firmy. Má to pro mě smysl?",
+              "a": [
+                "Rozhodně ano. Rozšíříte si obzory a navážete cenné kontakty. Zjistíte, jaké metodiky a nástroje jsou aktuálně na trhu a co z nich můžete pro rozvoj svých lidí aplikovat přímo na váš konkrétní případ."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "3. Argumenty pro zaměstnavatele",
+          "qa": [
+            {
+              "q": "Proč by měla moje firma zaplatit moji účast? (Jak to obhájit u šéfů)",
+              "a": [
+                "Rozhraní není výlet, je to investice do rozvoje firmy. Pokud vás firma vyšle „na zkušenou“, získáte pro ni tři hlavní věci:"
+              ],
+              "list": [
+                "**Zmapování trhu**: Zjistíte, co všechno se dá využít, které z moderních a zážitkových metod by seděly právě vaší firmě a na koho se obrátit. Fungujeme jako živý katalog trhu.",
+                "**Vzdělávání**: Získáte nové kompetence a inspiraci, jak efektivněji pracovat s rozvojem lidí a týmovou dynamikou.",
+                "**Cenné kontakty**: Propojíte se napřímo s tvůrci a dodavateli těch nejlepších řešení na českém a slovenském trhu."
+              ]
+            },
+            {
+              "q": "Budou z akce nějaké výstupy, které můžu v týmu dál sdílet?",
+              "a": [
+                "Plánujeme a chceme z celého dne pořídit záznam, abyste se k obsahu mohli vrátit. V tuto chvíli vám to ale nemůžeme stoprocentně slíbit, proto tuto možnost aktivně nepromujeme jako hlavní benefit. Rozhodně si ale odnesete spoustu kontaktů a osobních poznámek z praxe. Bude to skvělý základ, na který můžete ve firmě rozsáhle navazovat."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "4. Program, průběh a logistika",
+          "qa": [
+            {
+              "q": "Bude to jen o sezení na přednáškách?",
+              "a": [
+                "Určitě ne. Konference má sice silnou vzdělávací rovinu plnou přednášek, debat a prezentací, ale stejně důležitý je networking. Budování kontaktů u nás není jen prázdné slovo, je to cíleně podporovaná a strukturovaná součást programu. Mezi jednotlivými bloky máme připravené rozsáhlé pauzy, které jsou naplněné aktivním i pasivním networkingem. Celý den je zkrátka navržen tak, aby propojoval a vybízel ke sdílení v hravém prostoru."
+              ]
+            },
+            {
+              "q": "Kdy a kde přesně se potkáme?",
+              "a": [
+                "Rozhraní je jednodenní akce, která proběhne ve **čtvrtek 10. června 2027**.",
+                "Místem konání je **Musilka v Brně**.",
+                "Začínáme ráno **v 8:30** a oficiální část končí v 18:00. Neoficiálně pokračujeme, dokud nezavřou vedlejší hospodu."
+              ]
+            },
+            {
+              "q": "Jak se na místo dostanu a kde zaparkuju?",
+              "a": [
+                "Nejlepší a nejpohodlnější cestou je využití městské hromadné dopravy. U samotné Musilky nemáme pro účastníky dedikovaná parkovací místa. Pokud pojedete autem, je možné zaparkovat v rámci běžných veřejných parkovacích míst v přilehlých ulicích, kapacity však bývají omezené. Parkování v těchto zónách je navíc zpoplatněno až po 17:00."
+              ]
+            },
+            {
+              "q": "Zajišťujete pro účastníky ubytování?",
+              "a": [
+                "Ubytování bohužel nezabezpečujeme, tuto část necháváme ve vaší režii. Brno ale naštěstí nabízí obrovské množství skvělých možností od hotelů až po apartmány, ze kterých si jistě vyberete to své."
+              ]
+            },
+            {
+              "q": "Jak je to s jídlem a pitím během dne?",
+              "a": [
+                "Během celého dne je pro vás zajištěn kvalitní catering, který je plně zahrnut v ceně vstupenky. Postaráme se o to, abyste měli dostatek energie na vzdělávání i networking. Při sestavování menu myslíme i na vegany a lidi s dietními omezeními (před akcí všechny účastníky osobně kontaktujeme ohledně jejich preferencí). Káva, čaj a nealko nápoje jsou po celý den samozřejmostí."
+              ]
+            },
+            {
+              "q": "Co se děje, až oficiální program skončí?",
+              "a": [
+                "Po skončení oficiální části v podvečer program volně přechází v neformální afterparty. Přesouváme se společně „na pivo“, kde můžeme v klidu doklepnout atmosféru a probrat všechno, na co během dne nezbyl čas."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "5. Atmosféra a dress code",
+          "qa": [
+            {
+              "q": "Co si mám na akci obléct?",
+              "a": [
+                "Máme rádi hravost, a proto je vizuálním tématem Rozhraní cyberpunk. Kostým nebo tématické doplňky v tomto stylu jsou naprosto nepovinné, ale velmi vítané! Pokud se rozhodnete zapojit a trochu se odvázat, budeme nadšení. Pokud ale dorazíte v běžném civilu nebo pracovním smart casual oblečení, zapadnete úplně stejně dobře. Hlavní je, abyste se po celý den cítili příjemně a pohodlně."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "gdpr": {
+      "title": "Informace o zpracování osobních údajů",
+      "intro": "Tyto zásady vysvětlují, jakým způsobem shromažďujeme, zpracováváme a chráníme vaše osobní údaje v souvislosti s webem Rozhraní a na něj navázanými aktivitami. Ochrana vašeho soukromí je pro nás klíčová a veškeré zpracování probíhá v souladu s Nařízením Evropského parlamentu a Rady (EU) 2016/679 (GDPR) a českým Zákonem č. 110/2019 Sb., o zpracování osobních údajů. Třetí ročník akce s přednáškami, networkingem a diskuzemi o hrách s přesahem — a o lidech, kteří s nimi profesně pracují.",
+      "sections": [
+        {
+          "title": "1. Kdo vaše údaje zpracovává (Správci údajů)",
+          "p": [
+            "Společnými správci vašich osobních údajů v rámci organizace akce Rozhraní jsou:"
+          ],
+          "list": [
+            "**Petr Pouchlý** (podnikající fyzická osoba / OSVČ), IČO: 02726891, se sídlem Bílovice nad Svitavou.",
+            "**Court of Moravia, s.r.o.**, IČO: 02033950, se sídlem Polanka 627, 664 01 Bílovice nad Svitavou."
+          ],
+          "after": [
+            "Organizační a koordinační zajištění akce (Event Coordinator) vykonává **Filip Gábor**.",
+            "Pro veškeré dotazy ohledně vašich údajů nebo pro uplatnění vašich práv nás můžete kontaktovat na e-mailové adrese: [info@courtofmoravia.com](mailto:info@courtofmoravia.com)."
+          ]
+        },
+        {
+          "title": "2. K čemu tento web slouží a jaké platformy využíváme",
+          "p": [
+            "Tento web slouží primárně k promování a informování o akci **Rozhraní**."
+          ],
+          "list": [
+            "**Webová platforma:** Web je postaven a běží na platformě [Webflow](https://webflow.com/).",
+            "**Sběr dat (Formuláře):** Pro registraci či projevení zájmu web obsahuje přesměrování na formulář umístěný na platformě [Monday.com](https://monday.com/)."
+          ],
+          "after": [
+            "Osobní údaje, které do formuláře zadáte, jsou bezpečně uchovávány a zpracovávány v rámci platformy Monday, která splňuje přísné mezinárodní bezpečnostní standardy pro ochranu dat."
+          ]
+        },
+        {
+          "title": "3. Za jakým účelem údaje sbíráme",
+          "p": [
+            "Vaše osobní údaje (zpravidla jméno, příjmení, e-mail, případně název firmy) zpracováváme za účelem:"
+          ],
+          "list": [
+            "**Komunikace a organizace**: Poskytování informací a organizačních pokynů souvisejících s akcí Rozhraní.",
+            "**Informování o rozvoji byznysu**: Zasílání pozvánek a informací o případných dalších akcích, které pokrývají tematiku serious games pro byznys a rozvoj byznysu."
+          ],
+          "after": [
+            "Údaje zpracováváme na základě vašeho souhlasu (vyplněním formuláře) nebo na základě našeho oprávněného zájmu (informování účastníků o souvisejících akcích)."
+          ]
+        },
+        {
+          "title": "4. Jak vaše údaje chráníme",
+          "p": [
+            "Veškeré sesbírané osobní údaje jsou bezpečně uchovávány a zpracovávány s využitím moderních technických a organizačních opatření správců a platforem Webflow a Monday, aby nedošlo k jejich ztrátě, zneužití či neoprávněnému přístupu. Vaše údaje neprodáváme ani nepředáváme třetím stranám pro jejich marketingové účely."
+          ],
+          "after": []
+        },
+        {
+          "title": "5. Vaše práva",
+          "p": [
+            "Dle platné legislativy (především čl. 12–22 GDPR) máte tato práva:"
+          ],
+          "list": [
+            "Právo na přístup k vašim údajům a informaci, jak je zpracováváme.",
+            "Právo na opravu nepřesných údajů.",
+            "Právo na výmaz („právo být zapomenut“) – na vaši žádost údaje bez zbytečného odkladu vymažeme, pokud nás k jejich dalšímu uchování neváže zákonná povinnost (např. fakturace).",
+            "Právo na omezení zpracování nebo vznesení námitky proti zpracování.",
+            "Právo kdykoliv odvolat souhlas se zasíláním informací."
+          ],
+          "after": [
+            "Pokud si přejete svá práva uplatnit, napište nám na [info@courtofmoravia.com](mailto:info@courtofmoravia.com). Pokud byste se domnívali, že s vašimi údaji nenakládáme správně, máte právo podat stížnost u Úřadu pro ochranu osobních údajů."
+          ]
+        },
+        {
+          "title": "6. Cookies a analytika",
+          "analytics": true,
+          "p": [
+            "Pokud to povolíte, měříme návštěvnost webu službou Google Analytics (Google Ireland Limited), která ukládá soubory cookie a zpracovává údaje o vašem používání webu: odkud přicházíte, které sekce si prohlížíte, na která tlačítka a odkazy klikáte a v jakém kroku případně opustíte registraci. Neodesíláme jména, e-maily ani jiné údaje z formulářů. Bez vašeho souhlasu se analytika nenačte a žádné analytické cookies se neukládají. Souhlas můžete kdykoliv změnit nebo odvolat odkazem „Cookies“ v patičce."
+          ]
+        }
+      ]
+    }
+  },
+  "analytics": {
+    "gaId": ""
+  },
+  "cookies": {
+    "title": "Cookies a měření návštěvnosti",
+    "text": "S vaším souhlasem měříme návštěvnost webu službou Google Analytics. Bez souhlasu se nic neukládá ani neodesílá.",
+    "link": "Více v ochraně osobních údajů",
+    "accept": "Přijmout",
+    "reject": "Odmítnout",
+    "settings": "Cookies"
+  }
+}

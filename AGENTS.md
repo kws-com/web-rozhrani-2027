@@ -1,0 +1,47 @@
+# AGENTS.md
+
+Landing page for Rozhraní 2027 (Court of Moravia serious-games conference, Brno, 10. 6. 2027). Production domain: `rozhrani.org`.
+
+## Stack and layout
+- Plain HTML, CSS and JS. No TypeScript, no Tailwind. One dev-only dependency (`jsdom`) for the prerender step.
+- `index.html` is the source of the page frame (topbar, bottombar, rails, modal, lightbox). `app.js` renders every section from `content.json`. `styles.css` holds all styles.
+- Two real pages: `index.html` and `informace.html` (contact, FAQ, GDPR). **`informace.html` is generated from `index.html` by `build.mjs`. Never edit it by hand.**
+- All copy lives in `content.json`. Text is inserted with `textContent` through the `h()` helper, never with `innerHTML`. Minimal markup in info texts: `**bold**` and `[text](url)`.
+
+## Build (prerender)
+- `npm install`, then `npm run build` (runs `node build.mjs`) after every change to `content.json`, `app.js` or the frame in `index.html`.
+- It runs `app.js` in jsdom and writes the rendered HTML between the `<!--p:id-->…<!--/p:id-->` markers, so crawlers and LLM bots see the full content without JavaScript. In the browser `app.js` clears those containers and renders them again (events, today's date).
+- It also generates the meta tags (between `<!--meta:start-->` and `<!--meta:end-->`), JSON-LD (Event, FAQPage), `llms.txt`, `sitemap.xml` and `robots.txt`. Edit facts in `content.json` or in `build.mjs`, not in the generated output.
+- The site URL is the constant `SITE` in `build.mjs`.
+- Assets live in `assets/`: `rzhr27-og-image.jpg` (1200×630), `rzhr27-favicon.svg`, `rzhr27-favicon-96x96.png`, `rzhr27-hero.webp`, `badge.svg`, gallery photos.
+
+## Run and test locally
+- `python3 -m http.server 8000`, then open `http://localhost:8000/`.
+- Ticket waves and the hero buttons depend on today's date. Test them with `?today=YYYY-MM-DD`, for example `?today=2027-06-11`. Remove this override (`todayOverride` in `app.js`) before launch.
+
+## Design rules
+- Accent colour is teal. Red must never appear anywhere.
+- Body text is 16px at minimum. The frame (topbar, bottombar, corner cells, side rails) follows com-design.md.
+- Check mobile (below 860px) as well as desktop.
+
+## Analytics (Google Analytics 4)
+- Off until `analytics.gaId` in `content.json` is set (`G-XXXXXXXXXX`). Then a cookie bar appears on the first visit. The Google script loads only after the visitor accepts. The choice is stored in `localStorage` as `rzhr27-cookies`; the footer link “Cookies” reopens the bar so it can be changed or withdrawn.
+- Events (all go through `track()` in `app.js`, only with consent, never with names, e-mails or other form values):
+  - `cta_click` {cta, location}: any button with `data-open` (hero, topbar, tickets).
+  - `section_view` {section}: once per visit when a section crosses the middle of the viewport.
+  - `link_click` {link_url, link_domain, link_text, location}: external links. `contact_click` {method, location}: mailto and tel links.
+  - `gallery_open` {index}, `playground_signup_click` {event_id, event_title}.
+  - Checkout funnel: `begin_checkout` → `checkout_step` {step: 2} → `add_payment_info` → `registration_complete`. Abandonment: `checkout_abandon` {step, last_field}. Validation: `form_error` {form, step, fields}.
+  - Interest form: `interest_open` → `interest_submit`; `interest_abandon` {step, last_field}.
+  - `js_error` {message, source}, at most 5 per visit.
+- `registration_complete` is a stand-in. When a real payment gateway exists, replace it with the standard `purchase` event with `transaction_id`.
+- Register these custom dimensions (event scope) in GA admin: `cta`, `location`, `section`, `link_domain`, `step`, `last_field`, `form`, `fields`, `payment_type`, `wave`, `event_id`. Mark `registration_complete` and `interest_submit` as key events.
+
+## Privacy
+- Do not put secrets, API tokens or internal data (budgets, capacities, owners) into this repo or the page.
+
+## Still open
+- Event coordinator contact (Filip Gábor): phone and e-mail are placeholders.
+- Venue, ticket wave dates and prices are not final.
+- The registration and interest forms do not send data yet (planned: webhook to Monday).
+- The GDPR text still describes Webflow and Monday.com as the platforms.
