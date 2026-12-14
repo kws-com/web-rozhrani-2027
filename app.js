@@ -163,7 +163,7 @@
             ? null
             : null
                 ),
-                
+
         h('button', { class: 'btn line', type: 'button', onclick: () => { track('playground_signup_click', { event_id: ev.id, event_title: ev.title }); openMondayStub(ev); }, text: 'Přihlásit se' })));
     }
   }
@@ -385,7 +385,7 @@
             field('email', 'E-mail', 'email', { required: true, ac: 'email', im: 'email', full: true })),
           dietBox,
           h('div', { class: 'fields' },
-            field('nick', 'Přezdívka', 'text', { ph: 'Jak vám říkat při hře' }),
+            field('nick', 'Přezdívka', 'text'),
             field('company', 'Firma', 'text', { ac: 'organization' }),
             field('position', 'Pozice', 'text', { ac: 'organization-title', full: true })),
           h('div', { class: 'stack' },
