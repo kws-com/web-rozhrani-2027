@@ -290,24 +290,42 @@
     "sectionTitle": "Vstupenky",
     "items": [
       {
-        "id": "early",
-        "name": "Early bird",
-        "price": 3500,
-        "to": "2027-01-31"
+        "id": "solidarity",
+        "name": "Solidární",
+        "price": 1900,
+        "limit": 20,
+        "left": 20,
+        "to": "2027-04-30",
+        "text": "Pro studenty a pro ty, kdo mají hlouběji do kapsy, ale téma serious games je extrémně zajímá. Tuhle cenu si můžeme dovolit díky sponzorům. Omezeno na 20 vstupenek."
       },
       {
         "id": "regular",
         "name": "Regular",
-        "price": 3900,
-        "from": "2027-02-01",
-        "to": "2027-04-30"
+        "price": 3500,
+        "to": "2027-04-30",
+        "primary": true,
+        "text": "Běžná vstupenka. Takhle nízko ji udržíme díky partnerům a sponzorům."
       },
       {
         "id": "last",
-        "name": "Last minute",
+        "name": "Last Minute",
         "price": 4900,
         "from": "2027-05-01",
-        "end": "2027-06-10"
+        "end": "2027-06-10",
+        "primary": true,
+        "text": "Vyšší cena pro ty, kdo se rozhodnou na poslední chvíli. Čím později se prodávají vstupenky, tím víc riskujeme. Tahle cena to riziko pomáhá pokrýt."
+      },
+      {
+        "id": "patron",
+        "name": "Mecenáš",
+        "price": 7900,
+        "to": "2027-06-10",
+        "tone": "violet",
+        "text": "Dobrovolná podporná cena.",
+        "more": {
+          "label": "Co za to dostanete",
+          "text": "Tolik byste za podobnou konferenci zaplatili v zahraničí. My ji děláme v Česku a chceme, aby byla dostupná pro celou komunitu. Mecenášskou cenou nám pomáháte udržet nízké ceny i solidární vstupenky. Za to od nás dostanete speciální péči: místo na Wall of Fame, cool kostýmový doplněk a pár dalších drobností."
+        }
       }
     ],
     "sampleNote": "Cena vstupenky je zástupná. Prodej spustíme co nejdřív."
@@ -333,17 +351,6 @@
             "[info@courtofmoravia.com](mailto:info@courtofmoravia.com)"
           ],
           "note": "Toto je sdílená e-mailová schránka, do které má přístup celý náš organizační tým. Váš dotaz se tak vždy dostane k tomu správnému člověku, který vám odpoví v co nejkratším čase. Tuto adresu doporučujeme využít pro většinu dotazů."
-        },
-        {
-          "title": "Koordinátor akce (Event Director)",
-          "p": [
-            "Pokud potřebujete řešit specifické organizační detaily, individuální požadavky nebo akutní záležitosti, kontaktujte přímo našeho koordinátora."
-          ],
-          "lines": [
-            "**Filip Gábor**",
-            "**E-mail:** XXX@courtofmoravia.com",
-            "**Telefon:** XXX XXX XXX"
-          ]
         },
         {
           "title": "Fakturační údaje",

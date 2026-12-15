@@ -112,24 +112,29 @@
   const todayOverride = new URLSearchParams(location.search).get('today');
   const todayIso = () => { if (/^\d{4}-\d{2}-\d{2}$/.test(todayOverride || '')) return todayOverride; const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; };
   const waveState = (w, today = todayIso()) => ((w.end || w.to) && today > (w.end || w.to) ? 'past' : w.from && today < w.from ? 'next' : 'now');
-  const activeTicket = () => { const it = C.tickets.items; return it.find((w) => waveState(w) === 'now') || it.find((w) => waveState(w) === 'next') || it[it.length - 1]; };
+  /* Vstupenka pro košík: konkrétní podle id (tlačítko v boxu), jinak běžná aktuální (hero, horní lišta). */
+  const activeTicket = (id) => {
+    const it = C.tickets.items, now = it.filter((w) => waveState(w) === 'now');
+    return it.find((w) => w.id === id && waveState(w) === 'now') || now.find((w) => w.primary) || now[0] || it.find((w) => waveState(w) === 'next') || it[it.length - 1];
+  };
   const dotNum = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const isoCz = (iso) => iso.split('-').reverse().join('.');
 
   function renderTickets() {
     const T = C.tickets;
-    /* now = teal, nejbližší příští vlna = bílá, další budoucí a prošlé = grey-d (prošlé přeškrtnuté) */
+    /* now = teal (Mecenáš fialová), budoucí a prošlé = grey-d (prošlé přeškrtnuté); koupit jde jen vstupenku v prodeji */
     const states = T.items.map((w) => waveState(w));
-    const firstNext = states.indexOf('next');
-    const cls = states.map((s, i) => (s === 'next' && i !== firstNext ? 'later' : s));
     $('#vstupenky').append(
       head('tk-h', T.sectionTitle || 'Vstupenky'),
-      h('div', { class: 'tk-grid' }, T.items.map((w, i) => h('article', { class: 'tk ' + cls[i] },
-        h('div', { class: 'tk-top' },
+      h('div', { class: 'tk-grid' }, T.items.map((w, i) => h('article', { class: ['tk', states[i], w.tone].filter(Boolean).join(' ') },
+        h('div', { class: 'tk-top' + (w.limit ? ' split' : '') },
           h('span', { class: 'tk-tab', text: w.name }),
-          h('span', { class: 'tk-date', text: w.to ? `Do ${isoCz(w.to)}` : `Od ${isoCz(w.from)}` })),
+          h('span', { class: 'tk-date', text: w.limit ? `${w.left ?? w.limit} z ${w.limit}` : w.to ? `Do ${isoCz(w.to)}` : `Od ${isoCz(w.from)}` })),
         h('div', { class: 'tk-price', text: `${dotNum(w.price)} CZK` }),
-        states[i] === 'now' ? h('button', { class: 'btn alt tk-buy', type: 'button', 'data-cta': 'buy-wave', 'data-open': 'buy', text: 'Koupit vstupenku' }) : null))),
+        (w.text || w.more) && h('div', { class: 'tk-desc' },
+          w.text && h('p', { text: w.text }),
+          w.more && h('details', {}, h('summary', { text: w.more.label }), h('p', { text: w.more.text }))),
+        states[i] === 'now' ? h('button', { class: 'btn alt tk-buy', type: 'button', 'data-cta': 'buy-' + w.id, 'data-open': 'buy', 'data-ticket': w.id, text: 'Koupit vstupenku' }) : null))),
       ...(T.note ? [h('p', { class: 'sec-note', style: 'margin-top:var(--s4)', text: T.note })] : []));
   }
 
@@ -349,22 +354,24 @@
   }
 
   /* Registrace a nákup vstupenky (obě tlačítka v hero): údaje, shrnutí a platba, potvrzení. Vlevo badge, vpravo košík. */
-  function openRegister() {
+  function openRegister(ticketId) {
     openModal((box) => {
       box.classList.add('wide');
-      const t = activeTicket();
+      const t = activeTicket(ticketId);
       const gaItems = [{ item_id: t.id, item_name: 'Vstupenka ' + t.name, price: t.price, quantity: 1 }];
       startFlow('checkout');
       track('begin_checkout', { currency: 'CZK', value: t.price, wave: t.id, items: gaItems });
       const last = C.diet.length - 1; /* poslední volba = Jiné, první = Nemám */
-      const state = { method: 'card', diet: [], dietOther: '' };
+      const state = { method: 'transfer', diet: [], dietOther: '' };
       const badge = buildBadge();
+      if (t.tone === 'violet') badge.el.querySelector('.badge').classList.add('violet');
       const head = modalHead('Krok 1 ze 3', C.tickets.title);
       const bar = h('div', { class: 'steps' }, h('i'), h('i'), h('i'));
       const setBar = (n) => [...bar.children].forEach((b, i) => b.classList.toggle('on', i <= n));
       const setHead = (sub, title) => { head.querySelector('.sub').textContent = clean(sub); head.querySelector('h3').textContent = clean(title); };
       const main = h('div', { class: 'reg-main' });
-      box.replaceChildren(h('div', { class: 'reg-badge' }, badge.el), h('div', { class: 'reg-cart' }, bar, head, main));
+      const tkBox = h('div', { class: 'sumbox ticket' + (t.tone === 'violet' ? ' violet' : '') + (t.id === 'solidarity' ? ' grey' : '') }, h('div', { class: 'row' }, h('span', { text: `Vstupenka (${t.name})` }), h('span', { text: czk(t.price) })));
+      box.replaceChildren(h('div', { class: 'reg-badge' }, tkBox, badge.el), h('div', { class: 'reg-cart' }, bar, head, main));
       const syncBadge = () => badge.update({ name: `${state.firstName || ''} ${state.lastName || ''}`, nick: state.nick, title: state.position, company: state.company });
       const TEXT = ['firstName', 'lastName', 'email', 'nick', 'company', 'position'];
 
@@ -378,20 +385,18 @@
             h('input', { type: 'text', id: 'dietOther', name: 'dietOther', placeholder: 'Upřesněte', autocomplete: 'off', maxlength: 55, 'aria-label': 'Jiné dietní požadavky' }),
             h('span', { class: 'err-msg', 'aria-live': 'polite' })));
         const form = h('form', { class: 'step', novalidate: true },
-          h('div', { class: 'sumbox ticket' }, h('div', { class: 'row' }, h('span', { text: `Vstupenka (${t.name})` }), h('span', { text: czk(t.price) }))),
           h('div', { class: 'fields' },
             field('firstName', 'Jméno', 'text', { required: true, ac: 'given-name' }),
             field('lastName', 'Příjmení', 'text', { required: true, ac: 'family-name' }),
-            field('email', 'E-mail', 'email', { required: true, ac: 'email', im: 'email', full: true })),
-          dietBox,
+            field('email', 'E-mail', 'email', { required: true, ac: 'email', im: 'email' }),
+            field('nick', 'Přezdívka', 'text')),
           h('div', { class: 'fields' },
-            field('nick', 'Přezdívka', 'text'),
             field('company', 'Firma', 'text', { ac: 'organization' }),
-            field('position', 'Pozice', 'text', { ac: 'organization-title', full: true })),
-          h('div', { class: 'stack' },
+            field('position', 'Pozice', 'text', { ac: 'organization-title' })),
+          dietBox,
+          h('fieldset', { class: 'fld' }, h('legend', { text: 'Souhlasy *' }), h('div', { class: 'stack' },
             check('recordConsent', 'Souhlasím s pořizováním záznamu a jeho použitím pro reklamní účely. *'),
-            check('terms', 'Souhlasím s obchodními podmínkami a zpracováním osobních údajů. *')),
-          h('p', { class: 'notice', text: C.tickets.sampleNote }),
+            check('terms', 'Souhlasím s obchodními podmínkami a zpracováním osobních údajů. *'))),
           h('button', { class: 'btn alt', type: 'submit', text: 'Pokračovat k platbě' }));
         const other = dietBox.querySelector('[data-f="dietOther"]');
 
@@ -450,15 +455,13 @@
             h('div', { class: 'row' }, h('span', { class: 'l mono', text: 'E-mail' }), h('span', { text: state.email })),
             diet && h('div', { class: 'row' }, h('span', { class: 'l mono', text: 'Dieta' }), h('span', { text: diet })),
             h('div', { class: 'row total' }, h('span', { text: 'Celkem' }), h('span', { text: czk(t.price) }))),
-          h('div', { class: 'method', role: 'radiogroup', 'aria-label': 'Způsob platby' },
-            ['card', 'transfer'].map((m) => h('label', {}, h('input', { type: 'radio', name: 'method', value: m, checked: m === state.method }), m === 'card' ? 'Platební karta' : 'Bankovní převod'))),
-          h('p', { class: 'notice', text: 'Zástupná platba. Nic se neúčtuje, platební bránu doplníme později.' }),
+          h('p', { class: 'prose', text: `Platba probíhá bankovním převodem. Platební údaje (číslo účtu, variabilní symbol a QR kód) vám po odeslání objednávky pošleme na ${state.email}.` }),
           h('div', { class: 'cta-row' },
             h('button', { class: 'btn ghost', type: 'button', onclick: step1, text: 'Zpět' }),
-            h('button', { class: 'btn alt', type: 'submit', text: `Zaplatit ${czk(t.price)}` })));
+            h('button', { class: 'btn alt', type: 'submit', text: 'Odeslat objednávku' })));
         form.addEventListener('submit', async (e) => {
           e.preventDefault();
-          state.method = form.elements.method.value;
+          state.method = 'transfer';
           form.querySelector('button[type=submit]').disabled = true;
           track('add_payment_info', { currency: 'CZK', value: t.price, payment_type: state.method, items: gaItems });
           await submitRegistration({ type: 'ticket', ticket: t.id, ...state, diet: state.diet.map((i) => C.diet[i]) });
@@ -466,7 +469,7 @@
         });
         setHead('Krok 2 ze 3', 'Shrnutí a platba'); setBar(1);
         main.replaceChildren(form);
-        form.querySelector('input[name=method]:checked')?.focus();
+        form.querySelector('button[type=submit]')?.focus();
       };
 
       const step3 = () => {
@@ -476,7 +479,7 @@
         setHead('Krok 3 ze 3', 'Objednávka přijata'); setBar(2);
         main.replaceChildren(h('div', { class: 'step done' },
           h('div', { class: 'big', text: '✓' }),
-          h('p', { text: `Potvrzení o platbě a vstupenky pošleme na ${state.email}.` }),
+          h('p', { text: `Platební údaje k převodu pošleme na ${state.email}. Vstupenku dostanete po přijetí platby.` }),
           h('p', { class: 'notice', text: 'Zkušební průchod, nic se nezaplatilo.' }),
           h('button', { class: 'btn', type: 'button', onclick: closeModal, text: 'Zavřít' })));
         main.querySelector('button').focus();
@@ -538,7 +541,7 @@
     const b = e.target.closest('[data-open]');
     if (!b) return;
     track('cta_click', { cta: b.dataset.cta || b.dataset.open, location: where(b) });
-    if (b.dataset.open === 'interest') openInterest(); else openRegister();
+    if (b.dataset.open === 'interest') openInterest(); else openRegister(b.dataset.ticket);
   });
   /* Prokliky: externí odkazy, e-mail a telefon. Do GA jde jen cíl a místo na stránce, žádné osobní údaje. */
   document.addEventListener('click', (e) => {

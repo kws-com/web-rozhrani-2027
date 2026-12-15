@@ -7,7 +7,8 @@
 import fs from 'node:fs';
 import { JSDOM, VirtualConsole } from 'jsdom';
 
-const SITE = 'https://rozhrani.org/';
+/* Produkce: https://rozhrani.org/. Test build (např. GH Pages): SITE=https://kws-com.github.io/web-rozhrani-2027/ npm run build */
+const SITE = (process.env.SITE || 'https://rozhrani.org/').replace(/\/?$/, '/');
 const C = JSON.parse(fs.readFileSync('content.json', 'utf8'));
 const APP = fs.readFileSync('app.js', 'utf8');
 const OG = { img: SITE + 'assets/rzhr27-og-image.jpg', w: 1200, h: 630 };
