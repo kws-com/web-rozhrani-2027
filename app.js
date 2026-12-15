@@ -362,99 +362,150 @@
       startFlow('checkout');
       track('begin_checkout', { currency: 'CZK', value: t.price, wave: t.id, items: gaItems });
       const last = C.diet.length - 1; /* poslední volba = Jiné, první = Nemám */
-      const state = { method: 'transfer', diet: [], dietOther: '' };
+      const blank = () => ({ firstName: '', lastName: '', email: '', nick: '', company: '', position: '', diet: [], dietOther: '' });
+      const state = { method: 'transfer', qty: 1, cur: 0, people: [blank()], recordConsent: false, terms: false, email: '' };
+      const total = () => t.price * state.qty;
       const badge = buildBadge();
       if (t.tone === 'violet') badge.el.querySelector('.badge').classList.add('violet');
       const head = modalHead('Krok 1 ze 3', C.tickets.title);
       const bar = h('div', { class: 'steps' }, h('i'), h('i'), h('i'));
       const setBar = (n) => [...bar.children].forEach((b, i) => b.classList.toggle('on', i <= n));
-      const setHead = (sub, title) => { head.querySelector('.sub').textContent = clean(sub); head.querySelector('h3').textContent = clean(title); };
+      const STEPS = ['Vstupenka', 'Platba', 'Potvrzení'];
+      const setHead = (sub, title) => { const cur = Number(String(sub).match(/\d/)?.[0] || 1); head.querySelector('.sub').replaceChildren(h('div', { class: 'stepper' }, h('span', { class: 'stp on', 'aria-current': 'step' }, h('span', { class: 'stp-n', text: `${Math.min(cur, 3)}/3` }), ' ' + STEPS[Math.min(cur, 3) - 1]))); head.querySelector('h3').textContent = clean(title); };
       const main = h('div', { class: 'reg-main' });
       const tkBox = h('div', { class: 'sumbox ticket' + (t.tone === 'violet' ? ' violet' : '') + (t.id === 'solidarity' ? ' grey' : '') }, h('div', { class: 'row' }, h('span', { text: `Vstupenka (${t.name})` }), h('span', { text: czk(t.price) })));
+      const setTk = () => { const r = tkBox.firstChild.children; r[0].textContent = state.qty > 1 ? `Vstupenka (${t.name}) × ${state.qty}` : `Vstupenka (${t.name})`; r[1].textContent = czk(total()); };
       box.replaceChildren(h('div', { class: 'reg-badge' }, tkBox, badge.el), h('div', { class: 'reg-cart' }, bar, head, main));
-      const syncBadge = () => badge.update({ name: `${state.firstName || ''} ${state.lastName || ''}`, nick: state.nick, title: state.position, company: state.company });
+      const syncBadge = () => { const p = state.people[state.cur]; badge.update({ name: `${p.firstName} ${p.lastName}`, nick: p.nick, title: p.position, company: p.company }); };
       const TEXT = ['firstName', 'lastName', 'email', 'nick', 'company', 'position'];
 
       const step1 = () => {
         if (flow) flow.step = 1;
-        const dietBox = h('fieldset', { class: 'fld', 'data-f': 'diet' },
-          h('legend', { text: 'Dietní požadavky *' }),
-          h('div', { class: 'diet' }, C.diet.map((d, i) => check('diet' + i, d))),
-          h('span', { class: 'err-msg', 'aria-live': 'polite' }),
-          h('div', { class: 'fld', 'data-f': 'dietOther', hidden: true },
-            h('input', { type: 'text', id: 'dietOther', name: 'dietOther', placeholder: 'Upřesněte', autocomplete: 'off', maxlength: 55, 'aria-label': 'Jiné dietní požadavky' }),
-            h('span', { class: 'err-msg', 'aria-live': 'polite' })));
+        const MAX = 5;
+        const emailOk = (s) => /^\S+@\S+\.\S+$/.test(s);
+        const personOk = (p, i) => p.firstName && p.lastName && p.diet.length && (!p.diet.includes(last) || p.dietOther) && (i > 0 || emailOk(p.email));
+        const tabs = h('div', { class: 'ptabs', role: 'tablist' });
+        const panel = h('div', { class: 'stack' });
+        const maxMsg = h('p', { class: 'notice', role: 'alert', hidden: true }, 'Vstupenky pro více než 5 lidí prosím objednejte jako firemní objednávku e-mailem na ', h('a', { href: 'mailto:info@courtofmoravia.com', text: 'info@courtofmoravia.com' }), '.');
+        const badgeWarn = h('p', { class: 'notice', hidden: true });
+        const status = h('p', { class: 'prose dim', hidden: true });
+        const btn = h('button', { class: 'btn alt', type: 'submit', text: 'Pokračovat k platbě', disabled: true });
+        const qtyIn = h('input', { type: 'number', id: 'qty', name: 'qty', min: 1, max: MAX, inputmode: 'numeric', 'aria-label': 'Počet kusů' });
+        qtyIn.value = state.qty;
+        const stepBtn = (txt, label, d) => h('button', { type: 'button', 'aria-label': label, text: txt, onclick: () => setQty(state.qty + d) });
         const form = h('form', { class: 'step', novalidate: true },
-          h('div', { class: 'fields' },
-            field('firstName', 'Jméno', 'text', { required: true, ac: 'given-name' }),
-            field('lastName', 'Příjmení', 'text', { required: true, ac: 'family-name' }),
-            field('email', 'E-mail', 'email', { required: true, ac: 'email', im: 'email' }),
-            field('nick', 'Přezdívka', 'text')),
-          h('div', { class: 'fields' },
-            field('company', 'Firma', 'text', { ac: 'organization' }),
-            field('position', 'Pozice', 'text', { ac: 'organization-title' })),
-          dietBox,
+          maxMsg, tabs, panel,
           h('fieldset', { class: 'fld' }, h('legend', { text: 'Souhlasy *' }), h('div', { class: 'stack' },
             check('recordConsent', 'Souhlasím s pořizováním záznamu a jeho použitím pro reklamní účely. *'),
             check('terms', 'Souhlasím s obchodními podmínkami a zpracováním osobních údajů. *'))),
-          h('button', { class: 'btn alt', type: 'submit', text: 'Pokračovat k platbě' }));
-        const other = dietBox.querySelector('[data-f="dietOther"]');
+          badgeWarn, status, btn);
 
+        const qtyRow = h('div', { class: 'qty-row' }, h('label', { for: 'qty', text: 'Počet kusů *' }), h('div', { class: 'qty' }, stepBtn('−', 'Méně kusů', -1), qtyIn, stepBtn('+', 'Více kusů', 1)));
         const read = () => {
-          const f = new FormData(form);
-          TEXT.forEach((k) => { state[k] = clean(f.get(k) ?? '').trim(); });
-          state.diet = C.diet.map((_, i) => i).filter((i) => f.get('diet' + i));
-          state.dietOther = clean(f.get('dietOther') ?? '').trim();
-          state.recordConsent = !!f.get('recordConsent');
-          state.terms = !!f.get('terms');
+          const p = state.people[state.cur];
+          TEXT.forEach((k) => { const el = form.elements[k]; if (el) p[k] = clean(el.value).trim(); });
+          p.diet = C.diet.map((_, i) => i).filter((i) => form.elements['diet' + i]?.checked);
+          p.dietOther = clean(form.elements.dietOther?.value ?? '').trim();
+          state.recordConsent = form.elements.recordConsent.checked;
+          state.terms = form.elements.terms.checked;
+          state.email = state.people[0].email;
         };
-        /* Obnova hodnot po kroku Zpět. */
-        TEXT.forEach((k) => { if (state[k]) form.elements[k].value = state[k]; });
-        state.diet.forEach((i) => { form.elements['diet' + i].checked = true; });
-        if (state.diet.includes(last)) { other.hidden = false; form.elements.dietOther.value = state.dietOther; }
-        form.elements.recordConsent.checked = !!state.recordConsent;
-        form.elements.terms.checked = !!state.terms;
-
-        dietBox.addEventListener('change', (e) => {
-          const i = Number(String(e.target.id).replace('diet', ''));
-          if (!/^diet\d+$/.test(e.target.id)) return;
-          if (e.target.checked && i === 0) C.diet.forEach((_, j) => { if (j) form.elements['diet' + j].checked = false; });
-          else if (e.target.checked) form.elements.diet0.checked = false;
-          other.hidden = !form.elements['diet' + last].checked;
-          if (other.hidden) form.elements.dietOther.value = '';
-          setErr(dietBox, '');
-        });
+        const refresh = () => {
+          const bad = state.people.map((p, i) => (personOk(p, i) ? 0 : i + 1)).filter(Boolean);
+          btn.disabled = bad.length > 0 || !state.recordConsent || !state.terms;
+          status.hidden = !btn.disabled;
+          status.textContent = bad.length ? (state.qty > 1 ? 'Doplňte povinné údaje u: ' + bad.map((n) => 'Osoba ' + n).join(', ') + '.' : 'Doplňte povinné údaje označené hvězdičkou.') : 'Potvrďte oba souhlasy.';
+          const miss = state.people.map((p, i) => (!p.nick || !p.company || !p.position ? i + 1 : 0)).filter(Boolean);
+          badgeWarn.hidden = !miss.length;
+          badgeWarn.textContent = 'Přezdívku, firmu a pozici tiskneme na jmenovku. Nechte prázdné, pokud je tam mít nechcete.' + (state.qty > 1 ? ' Prázdné u: ' + miss.map((n) => 'Osoba ' + n).join(', ') + '.' : '');
+        };
         /* Jméno a příjmení dohromady nejvýš 55 znaků (včetně mezery), psaní se prostě zastaví. */
         const caps = () => {
           const a = form.elements.firstName, b = form.elements.lastName;
+          if (!a || !b) return;
           a.maxLength = Math.min(55, 54 - b.value.length); b.maxLength = Math.min(55, 54 - a.value.length);
         };
-        caps();
-        form.addEventListener('input', () => { caps(); read(); syncBadge(); });
+        const drawTabs = () => {
+          tabs.hidden = state.qty < 2;
+          tabs.replaceChildren(...state.people.map((_, i) => h('button', { type: 'button', class: 'ptab' + (i === state.cur ? ' on' : ''), role: 'tab', 'aria-selected': String(i === state.cur), text: 'Osoba ' + (i + 1),
+            onclick: () => { if (i === state.cur) return; read(); state.cur = i; drawTabs(); drawPanel(); syncBadge(); refresh(); } })));
+        };
+        const drawPanel = () => {
+          const p = state.people[state.cur];
+          const dietBox = h('fieldset', { class: 'fld', 'data-f': 'diet' },
+            h('legend', { text: 'Dietní požadavky *' }),
+            h('div', { class: 'diet' }, C.diet.map((d, i) => check('diet' + i, d)),
+              h('div', { class: 'fld', 'data-f': 'dietOther', hidden: true },
+                h('input', { type: 'text', id: 'dietOther', name: 'dietOther', placeholder: 'Upřesněte', autocomplete: 'off', maxlength: 55, 'aria-label': 'Jiné dietní požadavky' }))));
+          const other = dietBox.querySelector('[data-f="dietOther"]');
+          panel.replaceChildren(
+            h('div', { class: 'fields' },
+              field('firstName', 'Jméno', 'text', { required: true, ac: 'given-name' }),
+              field('lastName', 'Příjmení', 'text', { required: true, ac: 'family-name' }),
+              state.cur === 0 && field('email', 'E-mail', 'email', { required: true, ac: 'email', im: 'email' }),
+              field('nick', 'Přezdívka', 'text')),
+            h('div', { class: 'fields' },
+              field('company', 'Firma', 'text', { ac: 'organization' }),
+              field('position', 'Pozice', 'text', { ac: 'organization-title' })),
+            dietBox);
+          TEXT.forEach((k) => { const el = form.elements[k]; if (el && p[k]) el.value = p[k]; });
+          p.diet.forEach((i) => { form.elements['diet' + i].checked = true; });
+          if (p.diet.includes(last)) { other.hidden = false; form.elements.dietOther.value = p.dietOther; }
+          dietBox.addEventListener('change', (e) => {
+            if (!/^diet\d+$/.test(e.target.id)) return;
+            const i = Number(e.target.id.replace('diet', ''));
+            if (e.target.checked && i === 0) C.diet.forEach((_, j) => { if (j) form.elements['diet' + j].checked = false; });
+            else if (e.target.checked) form.elements.diet0.checked = false;
+            other.hidden = !form.elements['diet' + last].checked;
+            if (other.hidden) form.elements.dietOther.value = '';
+            read(); refresh();
+          });
+          caps();
+        };
+        const setQty = (v) => {
+          if (v === '') return;
+          let n = Math.round(Number(v));
+          if (!Number.isFinite(n)) return;
+          maxMsg.hidden = n <= MAX;
+          n = Math.max(1, Math.min(MAX, n));
+          qtyIn.value = n;
+          if (n === state.qty) return;
+          read();
+          while (state.people.length < n) state.people.push(blank());
+          state.people.length = n;
+          state.qty = n;
+          if (state.cur >= n) state.cur = n - 1;
+          drawTabs(); drawPanel(); syncBadge(); setTk(); refresh();
+        };
+        qtyIn.addEventListener('input', () => setQty(qtyIn.value));
+        qtyIn.addEventListener('change', () => { qtyIn.value = state.qty; });
+
+        form.elements.recordConsent.checked = state.recordConsent;
+        form.elements.terms.checked = state.terms;
+        form.addEventListener('input', () => { caps(); read(); syncBadge(); refresh(); });
         form.addEventListener('submit', (e) => {
-          e.preventDefault(); read();
-          const rules = { firstName: 'req', lastName: 'req', email: 'email', recordConsent: 'chk', terms: 'chk' };
-          if (state.diet.includes(last)) rules.dietOther = 'req';
-          let ok = validate(form, rules);
-          if (!state.diet.length) { setErr(dietBox, 'Vyberte alespoň jednu možnost'); if (ok) form.elements.diet0.focus(); ok = false; }
-          if (ok) step2();
-          else track('form_error', { form: 'checkout', step: 1, fields: [...form.querySelectorAll('.err')].map((n) => n.dataset.f).join(',') });
+          e.preventDefault(); read(); refresh();
+          if (btn.disabled) return;
+          step2();
         });
+        drawTabs(); drawPanel(); refresh(); setTk();
         setHead('Krok 1 ze 3', C.tickets.title); setBar(0);
-        main.replaceChildren(form); syncBadge();
+        main.replaceChildren(qtyRow, form); syncBadge();
         form.elements.firstName.focus({ preventScroll: true });
       };
 
       const step2 = () => {
-        flow.step = 2; track('checkout_step', { step: 2 });
-        const diet = state.diet.map((i) => (i === last && state.dietOther ? `${C.diet[i]}: ${state.dietOther}` : C.diet[i])).join(', ');
+        flow.step = 2; gaItems[0].quantity = state.qty; track('checkout_step', { step: 2 });
+        const dietOf = (p) => p.diet.map((i) => (i === last && p.dietOther ? `${C.diet[i]}: ${p.dietOther}` : C.diet[i])).join(', ');
+        const rows = state.people.flatMap((p, i) => [
+          h('div', { class: 'row' }, h('span', { class: 'l mono', text: state.qty > 1 ? `Osoba ${i + 1}` : 'Objednávka pro' }), h('span', { text: `${p.firstName} ${p.lastName}` })),
+          i === 0 && h('div', { class: 'row' }, h('span', { class: 'l mono', text: 'E-mail' }), h('span', { text: p.email })),
+          dietOf(p) && h('div', { class: 'row' }, h('span', { class: 'l mono', text: 'Dieta' }), h('span', { text: dietOf(p) }))]);
         const form = h('form', { class: 'step', novalidate: true },
           h('div', { class: 'sumbox' },
-            h('div', { class: 'row' }, h('span', { class: 'l mono', text: t.name }), h('span', { text: czk(t.price) })),
-            h('div', { class: 'row' }, h('span', { class: 'l mono', text: 'Objednávka pro' }), h('span', { text: `${state.firstName} ${state.lastName}` })),
-            h('div', { class: 'row' }, h('span', { class: 'l mono', text: 'E-mail' }), h('span', { text: state.email })),
-            diet && h('div', { class: 'row' }, h('span', { class: 'l mono', text: 'Dieta' }), h('span', { text: diet })),
-            h('div', { class: 'row total' }, h('span', { text: 'Celkem' }), h('span', { text: czk(t.price) }))),
+            h('div', { class: 'row' }, h('span', { class: 'l mono', text: state.qty > 1 ? `${t.name} × ${state.qty}` : t.name }), h('span', { text: czk(total()) })),
+            ...rows,
+            h('div', { class: 'row total' }, h('span', { text: 'Celkem' }), h('span', { text: czk(total()) }))),
           h('p', { class: 'prose', text: `Platba probíhá bankovním převodem. Platební údaje (číslo účtu, variabilní symbol a QR kód) vám po odeslání objednávky pošleme na ${state.email}.` }),
           h('div', { class: 'cta-row' },
             h('button', { class: 'btn ghost', type: 'button', onclick: step1, text: 'Zpět' }),
@@ -463,8 +514,8 @@
           e.preventDefault();
           state.method = 'transfer';
           form.querySelector('button[type=submit]').disabled = true;
-          track('add_payment_info', { currency: 'CZK', value: t.price, payment_type: state.method, items: gaItems });
-          await submitRegistration({ type: 'ticket', ticket: t.id, ...state, diet: state.diet.map((i) => C.diet[i]) });
+          track('add_payment_info', { currency: 'CZK', value: total(), payment_type: state.method, items: gaItems });
+          await submitRegistration({ type: 'ticket', ticket: t.id, qty: state.qty, email: state.people[0].email, people: state.people.map((p) => ({ ...p, diet: p.diet.map((i) => C.diet[i]) })) });
           step3();
         });
         setHead('Krok 2 ze 3', 'Shrnutí a platba'); setBar(1);
@@ -475,12 +526,11 @@
       const step3 = () => {
         flow.step = 3; flow.done = true;
         /* Zástupná objednávka. Až bude platební brána, změnit na standardní událost 'purchase' s transaction_id. */
-        track('registration_complete', { currency: 'CZK', value: t.price, payment_type: state.method, wave: t.id, items: gaItems });
+        track('registration_complete', { currency: 'CZK', value: total(), payment_type: state.method, wave: t.id, items: gaItems });
         setHead('Krok 3 ze 3', 'Objednávka přijata'); setBar(2);
         main.replaceChildren(h('div', { class: 'step done' },
           h('div', { class: 'big', text: '✓' }),
           h('p', { text: `Platební údaje k převodu pošleme na ${state.email}. Vstupenku dostanete po přijetí platby.` }),
-          h('p', { class: 'notice', text: 'Zkušební průchod, nic se nezaplatilo.' }),
           h('button', { class: 'btn', type: 'button', onclick: closeModal, text: 'Zavřít' })));
         main.querySelector('button').focus();
       };
