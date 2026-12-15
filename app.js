@@ -68,6 +68,7 @@
   function renderNav() {
     const items = [['info', 'Info'], ['vstupenky', 'Vstupenky'], ['speakers', 'Speakeři'], ['temata', 'Témata'], ['playground', 'Playground'], ['galerie', 'Galerie'], ['ohlasy', 'Ohlasy']];
     const base = PAGE === 'info' ? 'index.html' : '';
+    $('.bar-cta a[href$="#vstupenky"]')?.setAttribute('href', base + '#vstupenky');
     $('#nav').append(...items.map(([id, label]) => h('a', { href: base + '#' + id, text: label })));
   }
 
@@ -588,10 +589,11 @@
 
   /* ---------- události ---------- */
   document.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-open]');
+    const b = e.target.closest('[data-open],[data-cta]');
     if (!b) return;
     track('cta_click', { cta: b.dataset.cta || b.dataset.open, location: where(b) });
-    if (b.dataset.open === 'interest') openInterest(); else openRegister(b.dataset.ticket);
+    /* Odkazy s data-cta bez data-open (kotva na Vstupenky) se jen měří. */
+    if (b.dataset.open === 'interest') openInterest(); else if (b.dataset.open) openRegister(b.dataset.ticket);
   });
   /* Prokliky: externí odkazy, e-mail a telefon. Do GA jde jen cíl a místo na stránce, žádné osobní údaje. */
   document.addEventListener('click', (e) => {
