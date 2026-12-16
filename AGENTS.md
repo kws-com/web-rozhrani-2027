@@ -51,7 +51,7 @@ Landing page for Rozhraní 2027 (Court of Moravia serious-games conference, Brno
 ## Still open
 - Event coordinator contact (Filip Gábor): phone and e-mail are placeholders.
 - Venue, ticket wave dates and prices are not final.
-- The registration and interest forms do not send data yet (planned: webhook to Monday).
+- Ticket registrations POST JSON to `registration.url` in `content.json`. The interest form does not send data yet.
 - The GDPR text still describes Webflow and Monday.com as the platforms.
 - Tickets (`content.json` → `tickets.items`): `id`, `name`, `price`, `from`/`to`/`end` (ISO dates; no `from` = on sale already, after `to`/`end` = past), `text`, optional `more` {label,text} (collapsible `<details>` in the box), `tone: "violet"` (patron, `--violet-l`), `primary: true` (ticket used by hero/top-bar buy buttons; first on-sale primary wins). Boxes in sale have a buy button with `data-ticket`; upcoming boxes are grey-d without a button; past ones are struck through. Solidární "limit 20" is text only (no counter).
 - Build base URL: `SITE=https://kws-com.github.io/web-rozhrani-2027/ npm run build` for test deploys (canonical, og:image, JSON-LD, sitemap, llms.txt follow it); plain `npm run build` = production (`https://rozhrani.org/`). Always rebuild without `SITE` before launch.

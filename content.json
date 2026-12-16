@@ -597,6 +597,148 @@
       ]
     }
   },
+  "registration": {
+    "url": "https://api.courtofmoravia.com/api/event-registration",
+    "fallback": {
+      "title": "Odeslání se nepodařilo potvrdit",
+      "text": "Odeslání objednávky se nepodařilo potvrdit. Zkontrolujte připojení a zkuste to znovu. Pokud potíže přetrvávají, napište na info@courtofmoravia.com."
+    },
+    "errors": {
+      "INVALID_REQUEST": {
+        "http": 400,
+        "title": "Neplatné údaje",
+        "text": "Zkontrolujte vyplněné údaje a odešlete formulář znovu."
+      },
+      "INVALID_CONSENT": {
+        "http": 400,
+        "title": "Neplatný souhlas",
+        "text": "Zkontrolujte nastavení souhlasů."
+      },
+      "INVALID_CUSTOMER": {
+        "http": 400,
+        "title": "Neplatné údaje objednatele",
+        "text": "Zkontrolujte kontaktní údaje objednatele."
+      },
+      "INVALID_PARTICIPANT": {
+        "http": 400,
+        "title": "Neplatné údaje účastníků",
+        "text": "Zkontrolujte údaje všech účastníků."
+      },
+      "INVALID_BILLING": {
+        "http": 400,
+        "title": "Neplatné fakturační údaje",
+        "text": "Zkontrolujte a doplňte fakturační údaje."
+      },
+      "INVALID_OR_CLOSED_EVENT": {
+        "http": 422,
+        "title": "Registrace není dostupná",
+        "text": "Na tuto akci se momentálně nelze přihlásit."
+      },
+      "INVALID_PRICE": {
+        "http": 422,
+        "title": "Nedostupná cenová varianta",
+        "text": "Vybraná cenová varianta již není dostupná."
+      },
+      "PRICE_USED": {
+        "http": 422,
+        "title": "Vyčerpaná cenová varianta",
+        "text": "Kapacita vybrané cenové varianty nestačí pro požadovaný počet účastníků."
+      },
+      "INVALID_CODE": {
+        "http": 422,
+        "title": "Neplatný slevový kód",
+        "text": "Zadaný slevový kód není platný pro tuto objednávku."
+      },
+      "CODE_USED": {
+        "http": 422,
+        "title": "Vyčerpaný slevový kód",
+        "text": "Zbývající počet využití slevového kódu nestačí pro požadovaný počet účastníků."
+      },
+      "CAPACITY": {
+        "http": 422,
+        "title": "Nedostatek volných míst",
+        "text": "Na akci již není dostatek volných míst pro požadovaný počet účastníků."
+      },
+      "BILLING_MANDATORY": {
+        "http": 422,
+        "title": "Povinné fakturační údaje",
+        "text": "Pro objednávku v této hodnotě je nutné vyplnit fakturační údaje."
+      },
+      "REGISTRATION_BUSY": {
+        "http": 409,
+        "title": "Registrační systém je vytížený",
+        "text": "Právě zpracováváme jinou registraci. Zkuste to za několik sekund znovu."
+      },
+      "REQUEST_IN_PROGRESS": {
+        "http": 409,
+        "title": "Registrace se zpracovává",
+        "text": "Vaši registraci již zpracováváme. Nevytvářejte novou objednávku.",
+        "blockRetry": true
+      },
+      "INVALID_JSON": {
+        "http": 400,
+        "title": "Neplatný požadavek",
+        "text": "Registraci se nepodařilo odeslat."
+      },
+      "ORIGIN_NOT_ALLOWED": {
+        "http": 403,
+        "title": "Registraci nelze odeslat",
+        "text": "Registrace z této stránky není povolena."
+      },
+      "NOT_FOUND": {
+        "http": 404,
+        "title": "Registrace není dostupná",
+        "text": "Kontaktujte organizátora."
+      },
+      "METHOD_NOT_ALLOWED": {
+        "http": 405,
+        "title": "Chyba odeslání",
+        "text": "Registraci se nepodařilo odeslat."
+      },
+      "PAYLOAD_TOO_LARGE": {
+        "http": 413,
+        "title": "Příliš rozsáhlá objednávka",
+        "text": "Zkraťte poznámky nebo snižte počet účastníků."
+      },
+      "JSON_REQUIRED": {
+        "http": 415,
+        "title": "Chyba formátu požadavku",
+        "text": "Registraci se nepodařilo odeslat."
+      },
+      "RATE_LIMITED": {
+        "http": 429,
+        "title": "Příliš mnoho požadavků",
+        "text": "Zkuste to za minutu znovu."
+      },
+      "UPSTREAM_UNAVAILABLE": {
+        "http": 502,
+        "title": "Neověřený výsledek registrace",
+        "text": "Nepodařilo se ověřit výsledek registrace. Nevytvářejte novou objednávku.",
+        "blockRetry": true
+      },
+      "UPSTREAM_RESPONSE_INVALID": {
+        "http": 502,
+        "title": "Neověřený výsledek registrace",
+        "text": "Nepodařilo se ověřit výsledek registrace. Nevytvářejte novou objednávku.",
+        "blockRetry": true
+      },
+      "NOT_ACTIVE": {
+        "http": 503,
+        "title": "Registrace není aktivní",
+        "text": "Registrace je momentálně nedostupná."
+      },
+      "NOT_CONFIGURED": {
+        "http": 503,
+        "title": "Registrační systém není dostupný",
+        "text": "Zkuste to později."
+      },
+      "RATE_LIMIT_NOT_CONFIGURED": {
+        "http": 503,
+        "title": "Registrační systém není dostupný",
+        "text": "Zkuste to později."
+      }
+    }
+  },
   "analytics": {
     "gaId": ""
   },

@@ -39,10 +39,20 @@
     return { y, m, day, time: (t || '').slice(0, 5), dow: new Date(Date.UTC(y, m - 1, day)).getUTCDay() };
   };
 
-  /* Zástupný hook pro napojení na Monday. Návštěvník zůstává na stránce, data odejdou na pozadí. */
+  /* Přihláška se odesílá na pozadí, potvrzení zobrazíme až po přijetí API. */
   async function submitRegistration(payload) {
-    console.info('[registrace]', payload);
-    return { ok: true };
+    const response = await fetch(C.registration.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json().catch(() => null);
+    const code = data?.code || data?.error?.code || (typeof data?.error === 'string' ? data.error : null);
+    if (!response.ok || data?.ok === false || data?.success === false || code && Object.hasOwn(C.registration.errors, code)) {
+      const error = new Error('Registration request failed');
+      error.code = code;
+      throw error;
+    }
   }
   const where = (el) => (el.closest('.fbar.top') ? 'topbar' : el.closest('.fbar.bot') ? 'footer' : el.closest('section[id]')?.id || 'page');
   const track = (name, detail = {}) => {
@@ -539,6 +549,9 @@
         const payText = h('p', { class: 'prose' });
         const status = h('p', { class: 'prose dim', hidden: true });
         const btn = h('button', { class: 'btn alt', type: 'submit', text: 'Odeslat objednávku' });
+        const errorTitle = h('strong'), errorText = h('span');
+        const submitError = h('div', { class: 'notice', role: 'alert', hidden: true }, errorTitle, h('br'), errorText);
+        let submitting = false;
         const form = h('form', { class: 'step', novalidate: true },
           h('div', { class: 'sumbox' },
             h('div', { class: 'row' }, h('span', { class: 'l mono', text: state.qty > 1 ? `${t.name} × ${state.qty}` : t.name }), h('span', { text: czk(total()) })),
@@ -546,9 +559,9 @@
             h('div', { class: 'row total' }, h('span', { text: 'Celkem' }), h('span', { text: czk(total()) }))),
           h('p', { class: 'prose dim', text: B.vatNote }),
           h('div', { class: 'stack' }, cCompany, cProforma),
-          billBox, payText, status,
+          billBox, payText, status, submitError,
           h('div', { class: 'cta-row' },
-            h('button', { class: 'btn ghost', type: 'button', onclick: step1, text: 'Zpět' }), btn));
+            h('button', { class: 'btn ghost', type: 'button', onclick: () => { if (!submitting) step1(); }, text: 'Zpět' }), btn));
         const MAP = { ico: 'bIco', dic: 'bDic', name: 'bName', street: 'bStreet', city: 'bCity', zip: 'bZip', country: 'bCountry', email: 'bEmail' };
         const MAXLEN = { bIco: 12, bDic: 14, bName: 120, bStreet: 120, bCity: 60, bZip: 12, bCountry: 60, bEmail: 120 };
         const read = () => {
@@ -577,8 +590,8 @@
         };
         const valid = () => !isOpen() || !!(bl.name && bl.street && bl.city && bl.zip && bl.country && (!bl.company || bl.ico) && (!bl.email || emailOk(bl.email)));
         const refresh = () => {
-          btn.disabled = !valid();
-          status.hidden = !btn.disabled; status.textContent = B.missing;
+          btn.disabled = submitting || !valid();
+          status.hidden = valid(); status.textContent = B.missing;
           payText.textContent = `Platba probíhá bankovním převodem. Platební údaje (číslo účtu, variabilní symbol a QR kód) vám po odeslání objednávky pošleme na ${state.email}.` + (bl.proforma ? ' ' + B.proformaNote : '');
         };
         let seq = 0;
@@ -607,13 +620,24 @@
         });
         form.addEventListener('submit', async (e) => {
           e.preventDefault();
-          if (btn.disabled) return;
+          if (submitting || btn.disabled) return;
+          submitting = true;
+          submitError.hidden = true;
           state.method = 'transfer';
           btn.disabled = true;
           const billing = isOpen() ? { type: kind(), ...(bl.company && { ico: bl.ico.replace(/\s/g, ''), dic: bl.dic }), name: bl.name, street: bl.street, city: bl.city, zip: bl.zip, country: bl.country, email: bl.email || state.email, proforma: bl.proforma } : null;
           track('add_payment_info', { currency: 'CZK', value: total(), payment_type: state.method, invoice: kind(), proforma: bl.proforma, items: gaItems });
-          await submitRegistration({ type: 'ticket', ticket: t.id, qty: state.qty, email: state.people[0].email, billing, people: state.people.map((p) => ({ ...p, diet: p.diet.map((i) => C.diet[i]) })) });
-          step3();
+          try {
+            await submitRegistration({ type: 'ticket', ticket: t.id, qty: state.qty, email: state.people[0].email, billing, people: state.people.map((p) => ({ ...p, diet: p.diet.map((i) => C.diet[i]) })) });
+            if (form.isConnected) step3();
+          } catch (error) {
+            const message = Object.hasOwn(C.registration.errors, error.code) ? C.registration.errors[error.code] : C.registration.fallback;
+            submitting = !!message.blockRetry;
+            errorTitle.textContent = message.title;
+            errorText.textContent = message.text;
+            refresh();
+            submitError.hidden = false;
+          }
         });
         drawBilling(); refresh();
         setHead('Krok 2 ze 3', 'Shrnutí a platba'); setBar(1);

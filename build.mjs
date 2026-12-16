@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import { JSDOM, VirtualConsole } from 'jsdom';
 
 /* Produkce: https://rozhrani.org/. Test build (např. GH Pages): SITE=https://kws-com.github.io/web-rozhrani-2027/ npm run build */
-const SITE = (process.env.SITE || 'https://rozhrani.org/').replace(/\/?$/, '/');
+const SITE = (process.env.SITE || 'https://www.rozhrani.org/').replace(/\/?$/, '/');
 const C = JSON.parse(fs.readFileSync('content.json', 'utf8'));
 const APP = fs.readFileSync('app.js', 'utf8');
 const OG = { img: SITE + 'assets/rzhr27-og-image.jpg', w: 1200, h: 630 };
@@ -23,7 +23,7 @@ const E = C.event;
 const START = isoOf(E.dateLabel);
 
 /* ---------- meta a JSON-LD ---------- */
-const org = { '@type': 'Organization', '@id': SITE + '#org', name: 'Court of Moravia', url: 'https://courtofmoravia.com', email: 'info@courtofmoravia.com' };
+const org = { '@type': 'Organization', '@id': SITE + '#org', name: 'Court of Moravia', url: 'https://www.courtofmoravia.com', email: 'info@courtofmoravia.com' };
 const PAGES = {
   home: {
     file: 'index.html', url: SITE,

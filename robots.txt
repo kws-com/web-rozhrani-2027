@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://kws-com.github.io/web-rozhrani-2027/sitemap.xml
+Sitemap: https://rozhrani.org/sitemap.xml
