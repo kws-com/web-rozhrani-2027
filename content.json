@@ -603,7 +603,7 @@
   },
   "registration": {
     "back": "Zpět k úpravě údajů",
-    "url": "https://api.courtofmoravia.com/api/event-registration",
+    "url": "https://api.courtofmoravia.com/api/testreg",
     "fallback": {
       "title": "Odeslání se nepodařilo potvrdit",
       "text": "Odeslání objednávky se nepodařilo potvrdit. Zkontrolujte připojení a zkuste to znovu. Pokud potíže přetrvávají, napište na info@courtofmoravia.com."
