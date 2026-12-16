@@ -297,7 +297,7 @@
         "left": 20,
         "to": "2027-04-30",
         "text": "Pro studenty a pro ty, kdo mají hlouběji do kapsy, ale téma serious games je extrémně zajímá. Tuhle cenu si můžeme dovolit díky sponzorům. Omezeno na 20 vstupenek.",
-        "priceVariantId": "00000000001"
+        "priceVariantId": "13795963606"
       },
       {
         "id": "regular",
@@ -306,7 +306,7 @@
         "to": "2027-04-30",
         "primary": true,
         "text": "Běžná vstupenka. Takhle nízko ji udržíme díky partnerům a sponzorům.",
-        "priceVariantId": "00000000002"
+        "priceVariantId": "13795968958"
       },
       {
         "id": "last",
@@ -316,7 +316,7 @@
         "end": "2027-06-10",
         "primary": true,
         "text": "Vyšší cena pro ty, kdo se rozhodnou na poslední chvíli. Čím později se prodávají vstupenky, tím víc riskujeme. Tahle cena to riziko pomáhá pokrýt.",
-        "priceVariantId": "00000000003"
+        "priceVariantId": "13812836036"
       },
       {
         "id": "patron",
@@ -329,7 +329,7 @@
           "label": "Co za to dostanete",
           "text": "Tolik byste za podobnou konferenci zaplatili v zahraničí. My ji děláme v Česku a chceme, aby byla dostupná pro celou komunitu. Patronskou cenou nám pomáháte udržet nízké ceny i solidární vstupenky. Za to od nás dostanete speciální péči: místo na Wall of Fame, cool kostýmový doplněk a pár dalších drobností."
         },
-        "priceVariantId": "00000000004"
+        "priceVariantId": "13812838740"
       }
     ],
     "sampleNote": "Cena vstupenky je zástupná. Prodej spustíme co nejdřív."
