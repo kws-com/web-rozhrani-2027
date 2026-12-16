@@ -317,14 +317,14 @@
       },
       {
         "id": "patron",
-        "name": "Mecenáš",
+        "name": "Patron",
         "price": 7900,
         "to": "2027-06-10",
         "tone": "violet",
         "text": "Dobrovolná podporná cena.",
         "more": {
           "label": "Co za to dostanete",
-          "text": "Tolik byste za podobnou konferenci zaplatili v zahraničí. My ji děláme v Česku a chceme, aby byla dostupná pro celou komunitu. Mecenášskou cenou nám pomáháte udržet nízké ceny i solidární vstupenky. Za to od nás dostanete speciální péči: místo na Wall of Fame, cool kostýmový doplněk a pár dalších drobností."
+          "text": "Tolik byste za podobnou konferenci zaplatili v zahraničí. My ji děláme v Česku a chceme, aby byla dostupná pro celou komunitu. Patronskou cenou nám pomáháte udržet nízké ceny i solidární vstupenky. Za to od nás dostanete speciální péči: místo na Wall of Fame, cool kostýmový doplněk a pár dalších drobností."
         }
       }
     ],

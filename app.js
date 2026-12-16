@@ -123,7 +123,7 @@
 
   function renderTickets() {
     const T = C.tickets;
-    /* now = teal (Mecenáš fialová), budoucí a prošlé = grey-d (prošlé přeškrtnuté); koupit jde jen vstupenku v prodeji */
+    /* now = teal (Patron fialová), budoucí a prošlé = grey-d (prošlé přeškrtnuté); koupit jde jen vstupenku v prodeji */
     const states = T.items.map((w) => waveState(w));
     $('#vstupenky').append(
       head('tk-h', T.sectionTitle || 'Vstupenky'),
