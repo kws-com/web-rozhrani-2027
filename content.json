@@ -602,7 +602,10 @@
     }
   },
   "registration": {
-    "back": "Zpět k úpravě údajů",
+    "back": "Zpět",
+    "newOrder": "Začít znovu",
+    "newOrderConfirm": "Začít novou objednávku? Vyplněné údaje této objednávky se vymažou.",
+    "newOrderUncertain": "Předchozí objednávka už může být přijata nebo zpracovávána. Nová objednávka může vytvořit duplicitní registraci. Přesto začít znovu a vymazat vyplněné údaje?",
     "url": "https://api.courtofmoravia.com/api/testreg",
     "fallback": {
       "title": "Odeslání se nepodařilo potvrdit",

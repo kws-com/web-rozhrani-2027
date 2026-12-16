@@ -60,7 +60,7 @@
         billing_street: billing.street, billing_city: billing.city, billing_postal_code: billing.zip,
         billing_country: billing.country,
         billing_preinvoice: billing.proforma
-      } : null,
+      } : { billing_type: 'anonymous', billing_preinvoice: false },
       participants,
       coupon_code: null, consent_terms: state.terms, consent_marketing: null,
       consent_recording: state.recordConsent, order_note: null
@@ -418,7 +418,7 @@
   }
 
   /* Registrace a nákup vstupenky (obě tlačítka v hero): údaje, shrnutí a platba, potvrzení. Vlevo badge, vpravo košík. */
-  function openRegister(ticketId) {
+  function openRegister(ticketId, newOrder = false) {
     openModal((box) => {
       box.classList.add('wide');
       const t = activeTicket(ticketId);
@@ -433,7 +433,7 @@
       let savedStep = 1, result = { status: 'idle', code: null };
       let request = null;
       try {
-        const draft = JSON.parse(localStorage.getItem(draftKey));
+        const draft = newOrder ? null : JSON.parse(localStorage.getItem(draftKey));
         if (draft?.version === 1 && Array.isArray(draft.state?.people) && draft.state.people.length) {
           const s = draft.state;
           state.people = s.people.slice(0, 5).map((person) => {
@@ -460,6 +460,15 @@
         try { localStorage.setItem(draftKey, JSON.stringify({ version: 1, state, step: savedStep, result, request })); } catch { /* Formulář funguje i bez úložiště. */ }
       };
       const messageFor = (code) => Object.hasOwn(C.registration.errors, code) ? C.registration.errors[code] : C.registration.fallback;
+      const newOrderButton = () => h('button', {
+        class: 'btn ghost', type: 'button', text: C.registration.newOrder,
+        disabled: result.status === 'pending',
+        onclick: () => {
+          if (result.status === 'pending') return;
+          const warning = result.status === 'blocked' ? C.registration.newOrderUncertain : C.registration.newOrderConfirm;
+          if (result.status === 'success' || confirm(warning)) openRegister(t.id, true);
+        }
+      });
       const total = () => t.price * state.qty;
       const badge = buildBadge();
       if (t.tone === 'violet') badge.el.querySelector('.badge').classList.add('violet');
@@ -490,7 +499,7 @@
         qtyIn.value = state.qty;
         const stepBtn = (txt, label, d) => h('button', { type: 'button', 'aria-label': label, text: txt, onclick: () => setQty(state.qty + d) });
         const form = h('form', { class: 'step', novalidate: true },
-          maxMsg, tabs, panel, badgeWarn, status, btn);
+          maxMsg, tabs, panel, badgeWarn, status, btn, newOrderButton());
 
         const qtyRow = h('div', { class: 'qty-row' }, h('label', { for: 'qty', text: 'Počet kusů *' }), h('div', { class: 'qty' }, stepBtn('−', 'Méně kusů', -1), qtyIn, stepBtn('+', 'Více kusů', 1)));
         const read = () => {
@@ -620,6 +629,7 @@
         const submitError = h('div', { class: 'notice', role: 'alert', hidden: true }, errorTitle, h('br'), errorText);
         let submitting = result.status === 'pending' || result.status === 'blocked';
         const back = h('button', { class: 'btn ghost', type: 'button', onclick: () => { if (result.status !== 'pending') { read(); step1(); } }, text: C.registration.back });
+        const newOrder = newOrderButton();
         const consents = C.registration.consents;
         const terms = check('terms', '', true);
         terms.querySelector('span').replaceChildren(...rich(consents.terms));
@@ -635,7 +645,7 @@
             check('recordConsent', consents.recording, true), terms)),
           status, submitError,
           h('div', { class: 'cta-row' },
-            back, btn));
+            newOrder, back, btn));
         const MAP = { ico: 'bIco', dic: 'bDic', name: 'bName', street: 'bStreet', city: 'bCity', zip: 'bZip', country: 'bCountry' };
         const MAXLEN = { bIco: 12, bDic: 14, bName: 120, bStreet: 120, bCity: 60, bZip: 12, bCountry: 60 };
         const read = () => {
@@ -714,7 +724,7 @@
           if (!request || request.signature !== signature) request = { id: crypto.randomUUID(), signature };
           payload.request_id = request.id;
           submitting = true;
-          result = { status: 'pending', code: null }; save(); back.disabled = true;
+          result = { status: 'pending', code: null }; save(); back.disabled = true; newOrder.disabled = true;
           submitError.hidden = true;
           state.method = 'transfer';
           btn.disabled = true;
@@ -726,7 +736,7 @@
           } catch (error) {
             const message = messageFor(error.code);
             submitting = !!message.blockRetry;
-            result = { status: submitting ? 'blocked' : 'idle', code: error.code || 'UNKNOWN' }; save(); back.disabled = false;
+            result = { status: submitting ? 'blocked' : 'idle', code: error.code || 'UNKNOWN' }; save(); back.disabled = false; newOrder.disabled = false;
             errorTitle.textContent = message.title;
             errorText.textContent = message.text;
             refresh();
@@ -756,6 +766,7 @@
         main.replaceChildren(h('div', { class: 'step done' },
           h('div', { class: 'big', text: '✓' }),
           h('p', { text: `Platební údaje ${state.billing.proforma ? 'a zálohovou fakturu ' : ''}k převodu pošleme na ${state.email}. Vstupenku dostanete po přijetí platby.` }),
+          newOrderButton(),
           h('button', { class: 'btn', type: 'button', onclick: closeModal, text: 'Zavřít' })));
         main.querySelector('button').focus();
       };

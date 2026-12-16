@@ -40,7 +40,7 @@ async function setup({ stored, code = 'INVALID_PARTICIPANT', pending = false, su
     for (const [name, value] of Object.entries({ firstName: 'Test', lastName: 'Visitor', email: 'test@example.com', diet0: true })) change(name, value);
   };
   const agree = () => { change('recordConsent', true); change('terms', true); };
-  const back = () => form().querySelector('button[type=button]').click();
+  const back = () => [...form().querySelectorAll('button[type=button]')].find(b => b.textContent === content.registration.back).click();
   const close = () => d.querySelector('#modal-close').click();
   return { dom, w, d, open, form, change, submit, fill, agree, back, close, requests, calls: () => calls, release: () => release(), stored: () => w.localStorage.getItem(key) };
 }
@@ -107,6 +107,80 @@ test('closing in flight preserves eventual success and reopening does not resend
   try { restored.open(); assert.match(restored.d.querySelector('.reg-cart').textContent, /Objednávka přijata/); assert.equal(restored.calls(), 0); }
   finally { restored.dom.window.close(); }
 });
+test('new order clears a successful draft and submits identical details with a new request ID', async () => {
+  const s = await setup({ success: true }); let stored, id;
+  try {
+    s.open(); s.fill(); await s.submit(); s.agree(); await s.submit();
+    id = s.requests[0].request_id;
+    s.close(); s.open();
+    const newOrder = [...s.d.querySelectorAll('.reg-main button')].find(b => b.textContent === content.registration.newOrder);
+    assert.ok(newOrder);
+    newOrder.click();
+    assert.equal(s.calls(), 1);
+    assert.equal(s.form().elements.firstName.value, '');
+    assert.equal(s.form().elements.email.value, '');
+    assert.equal(s.d.querySelector('#qty').value, '1');
+    const draft = JSON.parse(s.stored());
+    assert.equal(draft.result.status, 'idle');
+    assert.equal(draft.request, null);
+    assert.equal(draft.step, 1);
+    assert.equal(draft.state.terms, false);
+    assert.equal(draft.state.recordConsent, false);
+    assert.equal(draft.state.billing.proforma, false);
+    stored = s.stored();
+  } finally { s.dom.window.close(); }
+  const restored = await setup({ stored, success: true });
+  try {
+    restored.open(); assert.equal(restored.form().elements.firstName.value, '');
+    restored.fill(); await restored.submit(); restored.agree(); await restored.submit();
+    assert.equal(restored.calls(), 1);
+    assert.notEqual(restored.requests[0].request_id, id);
+    assert.equal(JSON.parse(restored.stored()).result.status, 'success');
+  } finally { restored.dom.window.close(); }
+});
+
+test('new order is available before submission and after errors, and cancellation preserves details', async () => {
+  const s = await setup();
+  const button = () => [...s.d.querySelectorAll('.reg-main button')].find(b => b.textContent === content.registration.newOrder);
+  try {
+    s.open(); s.fill();
+    s.w.confirm = () => false;
+    button().click();
+    assert.equal(s.form().elements.firstName.value, 'Test');
+    await s.submit(); s.agree(); await s.submit();
+    assert.equal(s.calls(), 1);
+    button().click();
+    assert.equal(JSON.parse(s.stored()).state.people[0].firstName, 'Test');
+    s.w.confirm = () => true;
+    button().click();
+    assert.equal(s.form().elements.firstName.value, '');
+    assert.equal(JSON.parse(s.stored()).request, null);
+    s.fill(); button().click();
+    assert.equal(s.form().elements.firstName.value, '');
+    assert.equal(s.calls(), 1);
+  } finally { s.dom.window.close(); }
+});
+
+test('new order is disabled during submission and warns before resetting an uncertain result', async () => {
+  const s = await setup({ pending: true }); let stored;
+  const button = d => [...d.querySelectorAll('.reg-main button')].find(b => b.textContent === content.registration.newOrder);
+  try {
+    s.open(); s.fill(); await s.submit(); s.agree(); await s.submit();
+    assert.equal(button(s.d).disabled, true);
+    stored = s.stored();
+  } finally { s.dom.window.close(); }
+  const restored = await setup({ stored });
+  try {
+    restored.open();
+    restored.w.confirm = message => { assert.equal(message, content.registration.newOrderUncertain); return true; };
+    assert.equal(button(restored.d).disabled, false);
+    button(restored.d).click();
+    assert.equal(restored.form().elements.firstName.value, '');
+    assert.equal(JSON.parse(restored.stored()).result.status, 'idle');
+    assert.equal(restored.calls(), 0);
+  } finally { restored.dom.window.close(); }
+});
+
 test('reloading in flight blocks a duplicate submission but allows returning to details', async () => {
   const s = await setup({ pending: true }); let stored;
   try { s.open(); s.fill(); await s.submit(); s.agree(); await s.submit(); stored = s.stored(); }
@@ -143,7 +217,7 @@ test('API payload uses the agreed names, nullable fields and participant details
     assert.deepEqual(p.customer, { first_name: 'Test', last_name: 'Visitor', email: 'test@example.com', phone: null });
     assert.deepEqual(p.participants[0], { ...p.customer, addition_info: { nickname: 'Tester', company: 'Test company', position: 'Designer', diet: content.diet[0] } });
     assert.deepEqual(p.participants[1], { first_name: 'Second', last_name: 'Visitor', email: 'second@example.com', phone: null, addition_info: { nickname: null, company: null, position: null, diet: 'Jiné: Nut allergy' } });
-    assert.equal(p.billing, null);
+    assert.deepEqual(p.billing, { billing_type: 'anonymous', billing_preinvoice: false });
     assert.equal(p.coupon_code, null); assert.equal(p.order_note, null);
     assert.equal(p.consent_terms, true); assert.equal(p.consent_recording, true); assert.equal(p.consent_marketing, null);
     for (const old of ['type', 'ticket', 'qty', 'email', 'people']) assert.equal(Object.hasOwn(p, old), false);
