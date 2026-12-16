@@ -296,7 +296,8 @@
         "limit": 20,
         "left": 20,
         "to": "2027-04-30",
-        "text": "Pro studenty a pro ty, kdo mají hlouběji do kapsy, ale téma serious games je extrémně zajímá. Tuhle cenu si můžeme dovolit díky sponzorům. Omezeno na 20 vstupenek."
+        "text": "Pro studenty a pro ty, kdo mají hlouběji do kapsy, ale téma serious games je extrémně zajímá. Tuhle cenu si můžeme dovolit díky sponzorům. Omezeno na 20 vstupenek.",
+        "priceVariantId": "00000000001"
       },
       {
         "id": "regular",
@@ -304,7 +305,8 @@
         "price": 3500,
         "to": "2027-04-30",
         "primary": true,
-        "text": "Běžná vstupenka. Takhle nízko ji udržíme díky partnerům a sponzorům."
+        "text": "Běžná vstupenka. Takhle nízko ji udržíme díky partnerům a sponzorům.",
+        "priceVariantId": "00000000002"
       },
       {
         "id": "last",
@@ -313,7 +315,8 @@
         "from": "2027-05-01",
         "end": "2027-06-10",
         "primary": true,
-        "text": "Vyšší cena pro ty, kdo se rozhodnou na poslední chvíli. Čím později se prodávají vstupenky, tím víc riskujeme. Tahle cena to riziko pomáhá pokrýt."
+        "text": "Vyšší cena pro ty, kdo se rozhodnou na poslední chvíli. Čím později se prodávají vstupenky, tím víc riskujeme. Tahle cena to riziko pomáhá pokrýt.",
+        "priceVariantId": "00000000003"
       },
       {
         "id": "patron",
@@ -325,7 +328,8 @@
         "more": {
           "label": "Co za to dostanete",
           "text": "Tolik byste za podobnou konferenci zaplatili v zahraničí. My ji děláme v Česku a chceme, aby byla dostupná pro celou komunitu. Patronskou cenou nám pomáháte udržet nízké ceny i solidární vstupenky. Za to od nás dostanete speciální péči: místo na Wall of Fame, cool kostýmový doplněk a pár dalších drobností."
-        }
+        },
+        "priceVariantId": "00000000004"
       }
     ],
     "sampleNote": "Cena vstupenky je zástupná. Prodej spustíme co nejdřív."
@@ -738,6 +742,18 @@
         "title": "Registrační systém není dostupný",
         "text": "Zkuste to později."
       }
+    },
+    "eventId": "13795980330",
+    "orderSource": "web-rozhrani",
+    "configurationError": {
+      "title": "Registrace není dostupná",
+      "text": "Pro tuto vstupenku zatím není nastavená registrace. Kontaktujte organizátora."
+    },
+    "consents": {
+      "title": "Souhlasy *",
+      "recording": "Souhlasím s pořizováním záznamu a jeho použitím pro reklamní účely. *",
+      "terms": "Souhlasím s obchodními podmínkami a zpracováním osobních údajů. *",
+      "missing": "Potvrďte oba souhlasy."
     }
   },
   "analytics": {

@@ -40,6 +40,32 @@
   };
 
   /* Přihláška se odesílá na pozadí, potvrzení zobrazíme až po přijetí API. */
+  function registrationPayload(state, ticket, billing) {
+    const participants = state.people.map((p) => ({
+      first_name: p.firstName, last_name: p.lastName, email: p.email, phone: null,
+      addition_info: {
+        nickname: p.nick || null, company: p.company || null, position: p.position || null,
+        diet: p.diet.map((i) => i === C.diet.length - 1 && p.dietOther ? `${C.diet[i]}: ${p.dietOther}` : C.diet[i]).join('; ')
+      }
+    }));
+    const first = participants[0];
+    return {
+      event_id: C.registration.eventId,
+      price_variant_id: ticket.priceVariantId,
+      order_source: C.registration.orderSource,
+      customer: { first_name: first.first_name, last_name: first.last_name, email: first.email, phone: first.phone },
+      billing: billing ? {
+        billing_type: billing.type, billing_name: billing.name,
+        billing_company_id: billing.ico || null, billing_vat_id: billing.dic || null,
+        billing_street: billing.street, billing_city: billing.city, billing_postal_code: billing.zip,
+        billing_country: billing.country,
+        billing_preinvoice: billing.proforma
+      } : null,
+      participants,
+      coupon_code: null, consent_terms: state.terms, consent_marketing: null,
+      consent_recording: state.recordConsent, order_note: null
+    };
+  }
   async function submitRegistration(payload) {
     const response = await fetch(C.registration.url, {
       method: 'POST',
@@ -402,9 +428,10 @@
       track('begin_checkout', { currency: 'CZK', value: t.price, wave: t.id, items: gaItems });
       const last = C.diet.length - 1; /* poslední volba = Jiné, první = Nemám */
       const blank = () => ({ firstName: '', lastName: '', email: '', nick: '', company: '', position: '', diet: [], dietOther: '' });
-      const state = { method: 'transfer', qty: 1, cur: 0, people: [blank()], recordConsent: false, terms: false, email: '', billing: { company: false, proforma: false, auto: false, looked: '', ico: '', dic: '', name: '', street: '', city: '', zip: '', country: C.billing.country, email: '' } };
+      const state = { method: 'transfer', qty: 1, cur: 0, people: [blank()], recordConsent: false, terms: false, email: '', billing: { company: false, proforma: false, auto: false, looked: '', ico: '', dic: '', name: '', street: '', city: '', zip: '', country: C.billing.country } };
       const draftKey = 'rzhr27-registration-' + t.id;
       let savedStep = 1, result = { status: 'idle', code: null };
+      let request = null;
       try {
         const draft = JSON.parse(localStorage.getItem(draftKey));
         if (draft?.version === 1 && Array.isArray(draft.state?.people) && draft.state.people.length) {
@@ -423,13 +450,14 @@
           state.email = state.people[0].email;
           for (const key of Object.keys(state.billing)) if (typeof s.billing?.[key] === typeof state.billing[key]) state.billing[key] = s.billing[key];
           state.billing.looked = '';
+          if (typeof draft.request?.id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(draft.request.id) && typeof draft.request.signature === 'string') request = draft.request;
           savedStep = draft.step === 2 ? 2 : 1;
           if (['idle', 'blocked', 'success'].includes(draft.result?.status)) result = draft.result;
           else if (draft.result?.status === 'pending') result = { status: 'blocked', code: 'REQUEST_IN_PROGRESS' };
         }
       } catch { /* Neplatný nebo nedostupný koncept neblokuje formulář. */ }
       const save = () => {
-        try { localStorage.setItem(draftKey, JSON.stringify({ version: 1, state, step: savedStep, result })); } catch { /* Formulář funguje i bez úložiště. */ }
+        try { localStorage.setItem(draftKey, JSON.stringify({ version: 1, state, step: savedStep, result, request })); } catch { /* Formulář funguje i bez úložiště. */ }
       };
       const messageFor = (code) => Object.hasOwn(C.registration.errors, code) ? C.registration.errors[code] : C.registration.fallback;
       const total = () => t.price * state.qty;
@@ -446,13 +474,12 @@
       box.replaceChildren(h('div', { class: 'reg-badge' }, tkBox, badge.el), h('div', { class: 'reg-cart' }, bar, head, main));
       const syncBadge = () => { const p = state.people[state.cur]; badge.update({ name: `${p.firstName} ${p.lastName}`, nick: p.nick, title: p.position, company: p.company }); };
       const TEXT = ['firstName', 'lastName', 'email', 'nick', 'company', 'position'];
+      const personOk = (p) => p.firstName && p.lastName && p.diet.length && (!p.diet.includes(last) || p.dietOther) && emailOk(p.email);
 
       const step1 = () => {
         savedStep = 1; save();
         if (flow) flow.step = 1;
         const MAX = 5;
-        const emailOk = (s) => /^\S+@\S+\.\S+$/.test(s);
-        const personOk = (p, i) => p.firstName && p.lastName && p.diet.length && (!p.diet.includes(last) || p.dietOther) && (i > 0 || emailOk(p.email));
         const tabs = h('div', { class: 'ptabs', role: 'tablist' });
         const panel = h('div', { class: 'stack' });
         const maxMsg = h('p', { class: 'notice', role: 'alert', hidden: true }, 'Vstupenky pro více než 5 lidí prosím objednejte jako firemní objednávku e-mailem na ', h('a', { href: 'mailto:info@courtofmoravia.com', text: 'info@courtofmoravia.com' }), '.');
@@ -463,11 +490,7 @@
         qtyIn.value = state.qty;
         const stepBtn = (txt, label, d) => h('button', { type: 'button', 'aria-label': label, text: txt, onclick: () => setQty(state.qty + d) });
         const form = h('form', { class: 'step', novalidate: true },
-          maxMsg, tabs, panel,
-          h('fieldset', { class: 'fld' }, h('legend', { text: 'Souhlasy *' }), h('div', { class: 'stack' },
-            check('recordConsent', 'Souhlasím s pořizováním záznamu a jeho použitím pro reklamní účely. *'),
-            check('terms', 'Souhlasím s obchodními podmínkami a zpracováním osobních údajů. *'))),
-          badgeWarn, status, btn);
+          maxMsg, tabs, panel, badgeWarn, status, btn);
 
         const qtyRow = h('div', { class: 'qty-row' }, h('label', { for: 'qty', text: 'Počet kusů *' }), h('div', { class: 'qty' }, stepBtn('−', 'Méně kusů', -1), qtyIn, stepBtn('+', 'Více kusů', 1)));
         const read = () => {
@@ -475,16 +498,18 @@
           TEXT.forEach((k) => { const el = form.elements[k]; if (el) p[k] = clean(el.value).trim(); });
           p.diet = C.diet.map((_, i) => i).filter((i) => form.elements['diet' + i]?.checked);
           p.dietOther = clean(form.elements.dietOther?.value ?? '').trim();
-          state.recordConsent = form.elements.recordConsent.checked;
-          state.terms = form.elements.terms.checked;
           state.email = state.people[0].email;
           save();
         };
         const refresh = () => {
           const bad = state.people.map((p, i) => (personOk(p, i) ? 0 : i + 1)).filter(Boolean);
-          btn.disabled = bad.length > 0 || !state.recordConsent || !state.terms;
+          btn.disabled = bad.length > 0;
           status.hidden = !btn.disabled;
-          status.textContent = bad.length ? (state.qty > 1 ? 'Doplňte povinné údaje u: ' + bad.map((n) => 'Osoba ' + n).join(', ') + '.' : 'Doplňte povinné údaje označené hvězdičkou.') : 'Potvrďte oba souhlasy.';
+          if (state.qty > 1) status.replaceChildren('Doplňte povinné údaje u: ', ...bad.flatMap((n, i) => [
+            ...(i ? [', '] : []),
+            h('button', { type: 'button', class: 'person-link', text: 'Osoba ' + n, onclick: () => { selectPerson(n - 1); form.elements.firstName.focus(); } })
+          ]), '.');
+          else status.textContent = 'Doplňte povinné údaje označené hvězdičkou.';
           const miss = state.people.map((p, i) => (!p.nick || !p.company || !p.position ? i + 1 : 0)).filter(Boolean);
           badgeWarn.hidden = !miss.length;
           badgeWarn.textContent = 'Přezdívku, firmu a pozici tiskneme na jmenovku. Nechte prázdné, pokud je tam mít nechcete.' + (state.qty > 1 ? ' Prázdné u: ' + miss.map((n) => 'Osoba ' + n).join(', ') + '.' : '');
@@ -495,10 +520,14 @@
           if (!a || !b) return;
           a.maxLength = Math.min(55, 54 - b.value.length); b.maxLength = Math.min(55, 54 - a.value.length);
         };
+        const selectPerson = (i) => {
+          if (i === state.cur) return;
+          read(); state.cur = i; save(); drawTabs(); drawPanel(); syncBadge(); refresh();
+        };
         const drawTabs = () => {
           tabs.hidden = state.qty < 2;
           tabs.replaceChildren(...state.people.map((_, i) => h('button', { type: 'button', class: 'ptab' + (i === state.cur ? ' on' : ''), role: 'tab', 'aria-selected': String(i === state.cur), text: 'Osoba ' + (i + 1),
-            onclick: () => { if (i === state.cur) return; read(); state.cur = i; save(); drawTabs(); drawPanel(); syncBadge(); refresh(); } })));
+            onclick: () => selectPerson(i) })));
         };
         const drawPanel = () => {
           const p = state.people[state.cur];
@@ -512,7 +541,7 @@
             h('div', { class: 'fields' },
               field('firstName', 'Jméno', 'text', { required: true, ac: 'given-name' }),
               field('lastName', 'Příjmení', 'text', { required: true, ac: 'family-name' }),
-              state.cur === 0 && field('email', 'E-mail', 'email', { required: true, ac: 'email', im: 'email' }),
+              field('email', 'E-mail', 'email', { required: true, ac: 'email', im: 'email' }),
               field('nick', 'Přezdívka', 'text')),
             h('div', { class: 'fields' },
               field('company', 'Firma', 'text', { ac: 'organization' }),
@@ -551,8 +580,6 @@
         qtyIn.addEventListener('input', () => setQty(qtyIn.value));
         qtyIn.addEventListener('change', () => { qtyIn.value = state.qty; });
 
-        form.elements.recordConsent.checked = state.recordConsent;
-        form.elements.terms.checked = state.terms;
         saveModal = read;
         form.addEventListener('input', () => { caps(); read(); syncBadge(); refresh(); });
         form.addEventListener('change', () => { read(); syncBadge(); refresh(); });
@@ -578,7 +605,7 @@
         const dietOf = (p) => p.diet.map((i) => (i === last && p.dietOther ? `${C.diet[i]}: ${p.dietOther}` : C.diet[i])).join(', ');
         const rows = state.people.flatMap((p, i) => [
           h('div', { class: 'row' }, h('span', { class: 'l mono', text: state.qty > 1 ? `Osoba ${i + 1}` : 'Objednávka pro' }), h('span', { text: `${p.firstName} ${p.lastName}` })),
-          i === 0 && h('div', { class: 'row' }, h('span', { class: 'l mono', text: 'E-mail' }), h('span', { text: p.email })),
+          h('div', { class: 'row' }, h('span', { class: 'l mono', text: 'E-mail' }), h('span', { text: p.email })),
           dietOf(p) && h('div', { class: 'row' }, h('span', { class: 'l mono', text: 'Dieta' }), h('span', { text: dietOf(p) }))]);
         const cCompany = check('billCompany', B.companyLabel), cProforma = check('billProforma', B.proformaLabel);
         cCompany.querySelector('input').checked = bl.company; cProforma.querySelector('input').checked = bl.proforma;
@@ -593,6 +620,7 @@
         const submitError = h('div', { class: 'notice', role: 'alert', hidden: true }, errorTitle, h('br'), errorText);
         let submitting = result.status === 'pending' || result.status === 'blocked';
         const back = h('button', { class: 'btn ghost', type: 'button', onclick: () => { if (result.status !== 'pending') { read(); step1(); } }, text: C.registration.back });
+        const consents = C.registration.consents;
         const form = h('form', { class: 'step', novalidate: true },
           h('div', { class: 'sumbox' },
             h('div', { class: 'row' }, h('span', { class: 'l mono', text: state.qty > 1 ? `${t.name} × ${state.qty}` : t.name }), h('span', { text: czk(total()) })),
@@ -600,14 +628,18 @@
             h('div', { class: 'row total' }, h('span', { text: 'Celkem' }), h('span', { text: czk(total()) }))),
           h('p', { class: 'prose dim', text: B.vatNote }),
           h('div', { class: 'stack' }, cCompany, cProforma),
-          billBox, payText, status, submitError,
+          billBox, payText,
+          h('fieldset', { class: 'fld' }, h('legend', { text: consents.title }), h('div', { class: 'stack' },
+            check('recordConsent', consents.recording, true), check('terms', consents.terms, true))),
+          status, submitError,
           h('div', { class: 'cta-row' },
             back, btn));
-        const MAP = { ico: 'bIco', dic: 'bDic', name: 'bName', street: 'bStreet', city: 'bCity', zip: 'bZip', country: 'bCountry', email: 'bEmail' };
-        const MAXLEN = { bIco: 12, bDic: 14, bName: 120, bStreet: 120, bCity: 60, bZip: 12, bCountry: 60, bEmail: 120 };
+        const MAP = { ico: 'bIco', dic: 'bDic', name: 'bName', street: 'bStreet', city: 'bCity', zip: 'bZip', country: 'bCountry' };
+        const MAXLEN = { bIco: 12, bDic: 14, bName: 120, bStreet: 120, bCity: 60, bZip: 12, bCountry: 60 };
         const read = () => {
           for (const [k, id] of Object.entries(MAP)) { const el = form.elements[id]; if (el) bl[k] = clean(el.value).trim(); }
           bl.company = form.elements.billCompany.checked; bl.proforma = form.elements.billProforma.checked;
+          state.recordConsent = form.elements.recordConsent.checked; state.terms = form.elements.terms.checked;
           save();
         };
         const fill = () => { for (const [k, id] of Object.entries(MAP)) { const el = form.elements[id]; if (el) el.value = bl[k]; } };
@@ -625,15 +657,15 @@
             field('bStreet', 'Ulice a číslo popisné', 'text', { required: true, ac: 'address-line1', full: true }),
             field('bCity', 'Město', 'text', { required: true, ac: 'address-level2' }),
             field('bZip', 'PSČ', 'text', { required: true, ac: 'postal-code' }),
-            field('bCountry', 'Země', 'text', { required: true, ac: 'country-name' }),
-            field('bEmail', 'Fakturační e-mail, pokud jiný', 'email', { im: 'email' })].filter(Boolean));
+            field('bCountry', 'Země', 'text', { required: true, ac: 'country-name' })].filter(Boolean));
           for (const [id, n] of Object.entries(MAXLEN)) { const el = form.elements[id]; if (el) el.maxLength = n; }
           fill();
         };
-        const valid = () => !isOpen() || !!(bl.name && bl.street && bl.city && bl.zip && bl.country && (!bl.company || bl.ico) && (!bl.email || emailOk(bl.email)));
+        const valid = () => !isOpen() || !!(bl.name && bl.street && bl.city && bl.zip && bl.country && (!bl.company || bl.ico));
         const refresh = () => {
-          btn.disabled = submitting || !valid();
-          status.hidden = valid(); status.textContent = B.missing;
+          const consentOk = state.recordConsent && state.terms;
+          btn.disabled = submitting || !valid() || !consentOk || !state.people.every(personOk);
+          status.hidden = valid() && consentOk; status.textContent = !valid() ? B.missing : consents.missing;
           payText.textContent = `Platba probíhá bankovním převodem. Platební údaje (číslo účtu, variabilní symbol a QR kód) vám po odeslání objednávky pošleme na ${state.email}.` + (bl.proforma ? ' ' + B.proformaNote : '');
         };
         let seq = 0;
@@ -655,6 +687,7 @@
           refresh(); if (e.target.name === 'bIco') lookup();
         });
         form.addEventListener('change', (e) => {
+          if (e.target.name === 'recordConsent' || e.target.name === 'terms') { read(); refresh(); return; }
           if (!/^bill/.test(e.target.name || '')) return;
           read();
           if (bl.company && bl.auto) { bl.name = ''; bl.auto = false; }
@@ -664,18 +697,28 @@
         });
         form.addEventListener('submit', async (e) => {
           e.preventDefault();
+          read(); refresh();
           if (submitting || btn.disabled) return;
-          read();
           if (result.status === 'success') { step3(); return; }
+          if (!C.registration.eventId || !t.priceVariantId) {
+            errorTitle.textContent = C.registration.configurationError.title;
+            errorText.textContent = C.registration.configurationError.text;
+            submitError.hidden = false;
+            return;
+          }
+          const billing = isOpen() ? { type: kind(), ...(bl.company && { ico: bl.ico.replace(/\s/g, ''), dic: bl.dic }), name: bl.name, street: bl.street, city: bl.city, zip: bl.zip, country: bl.country, proforma: bl.proforma } : null;
+          const payload = registrationPayload(state, t, billing);
+          const signature = JSON.stringify(payload);
+          if (!request || request.signature !== signature) request = { id: crypto.randomUUID(), signature };
+          payload.request_id = request.id;
           submitting = true;
           result = { status: 'pending', code: null }; save(); back.disabled = true;
           submitError.hidden = true;
           state.method = 'transfer';
           btn.disabled = true;
-          const billing = isOpen() ? { type: kind(), ...(bl.company && { ico: bl.ico.replace(/\s/g, ''), dic: bl.dic }), name: bl.name, street: bl.street, city: bl.city, zip: bl.zip, country: bl.country, email: bl.email || state.email, proforma: bl.proforma } : null;
           track('add_payment_info', { currency: 'CZK', value: total(), payment_type: state.method, invoice: kind(), proforma: bl.proforma, items: gaItems });
           try {
-            await submitRegistration({ type: 'ticket', ticket: t.id, qty: state.qty, email: state.people[0].email, billing, people: state.people.map((p) => ({ ...p, diet: p.diet.map((i) => C.diet[i]) })) });
+            await submitRegistration(payload);
             result = { status: 'success', code: null }; save();
             if (flow === checkoutFlow && $('#modal').classList.contains('open') && main.contains(form)) step3(true);
           } catch (error) {
@@ -688,6 +731,8 @@
             submitError.hidden = false;
           }
         });
+        form.elements.recordConsent.checked = state.recordConsent;
+        form.elements.terms.checked = state.terms;
         drawBilling(); refresh();
         saveModal = read;
         if (result.code || result.status === 'blocked') {
@@ -713,7 +758,7 @@
         main.querySelector('button').focus();
       };
       if (result.status === 'success') step3();
-      else if (savedStep === 2) step2();
+      else if (savedStep === 2 && (state.people.every(personOk) || result.status === 'blocked')) step2();
       else step1();
     });
   }
