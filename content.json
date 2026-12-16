@@ -330,6 +330,21 @@
     ],
     "sampleNote": "Cena vstupenky je zástupná. Prodej spustíme co nejdřív."
   },
+  "billing": {
+    "requiredAbove": 9999.99,
+    "aresUrl": "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/",
+    "country": "Česká republika",
+    "vatNote": "Nejsme plátci DPH, uvedená cena je konečná.",
+    "requiredNote": "Od částky {amount} potřebujeme fakturační údaje.",
+    "companyLabel": "Objednávám na firmu (IČO)",
+    "proformaLabel": "Potřebuji fakturu předem (zálohovou)",
+    "proformaNote": "Zálohovou fakturu pošleme spolu s platebními údaji.",
+    "icoBad": "IČO nevypadá správně. Zkontrolujte ho, nebo vyplňte údaje ručně.",
+    "aresLoading": "Načítám údaje z ARES…",
+    "aresOk": "Údaje načteny z ARES. Zkontrolujte je prosím.",
+    "aresFail": "Údaje se nepodařilo načíst z ARES. Vyplňte je prosím ručně.",
+    "missing": "Doplňte fakturační údaje."
+  },
   "diet": [
     "Nemám",
     "Vegetariánské",

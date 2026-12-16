@@ -354,6 +354,29 @@
     return { el, update };
   }
 
+  /* Fakturace: kontrola IČO (modulo 11) a načtení firmy z ARES. Selhání nikdy neblokuje, údaje jdou vyplnit ručně. */
+  const icoOk = (s) => {
+    if (!/^\d{8}$/.test(s)) return false;
+    let sum = 0;
+    for (let i = 0; i < 7; i++) sum += (8 - i) * Number(s[i]);
+    return (11 - (sum % 11)) % 10 === Number(s[7]);
+  };
+  async function aresFetch(ico) {
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 6000);
+    try {
+      const r = await fetch(C.billing.aresUrl + ico, { signal: ctl.signal, headers: { accept: 'application/json' } });
+      if (!r.ok) return null;
+      const d = await r.json(), s = d.sidlo || {};
+      if (!d.obchodniJmeno) return null;
+      const num = [s.cisloDomovni, s.cisloOrientacni && s.cisloOrientacni + (s.cisloOrientacniPismeno || '')].filter(Boolean).join('/');
+      return {
+        name: d.obchodniJmeno, dic: d.dic || '',
+        street: [s.nazevUlice || s.nazevCastiObce || s.nazevObce, num].filter(Boolean).join(' '),
+        city: s.nazevObce || '', zip: String(s.psc || '').replace(/^(\d{3})(\d{2})$/, '$1 $2'), country: s.nazevStatu || C.billing.country,
+      };
+    } catch { return null; } finally { clearTimeout(to); }
+  }
+
   /* Registrace a nákup vstupenky (obě tlačítka v hero): údaje, shrnutí a platba, potvrzení. Vlevo badge, vpravo košík. */
   function openRegister(ticketId) {
     openModal((box) => {
@@ -364,7 +387,7 @@
       track('begin_checkout', { currency: 'CZK', value: t.price, wave: t.id, items: gaItems });
       const last = C.diet.length - 1; /* poslední volba = Jiné, první = Nemám */
       const blank = () => ({ firstName: '', lastName: '', email: '', nick: '', company: '', position: '', diet: [], dietOther: '' });
-      const state = { method: 'transfer', qty: 1, cur: 0, people: [blank()], recordConsent: false, terms: false, email: '' };
+      const state = { method: 'transfer', qty: 1, cur: 0, people: [blank()], recordConsent: false, terms: false, email: '', billing: { company: false, proforma: false, auto: false, looked: '', ico: '', dic: '', name: '', street: '', city: '', zip: '', country: C.billing.country, email: '' } };
       const total = () => t.price * state.qty;
       const badge = buildBadge();
       if (t.tone === 'violet') badge.el.querySelector('.badge').classList.add('violet');
@@ -497,31 +520,106 @@
 
       const step2 = () => {
         flow.step = 2; gaItems[0].quantity = state.qty; track('checkout_step', { step: 2 });
+        const B = C.billing, bl = state.billing;
+        /* Pod limitem je fakturace volitelná, nad limitem povinná. Firma a záloha ji otevřou vždy. */
+        const over = () => total() > B.requiredAbove;
+        const isOpen = () => bl.company || bl.proforma || over();
+        const kind = () => (isOpen() ? (bl.company ? 'company' : 'person') : 'none');
         const dietOf = (p) => p.diet.map((i) => (i === last && p.dietOther ? `${C.diet[i]}: ${p.dietOther}` : C.diet[i])).join(', ');
         const rows = state.people.flatMap((p, i) => [
           h('div', { class: 'row' }, h('span', { class: 'l mono', text: state.qty > 1 ? `Osoba ${i + 1}` : 'Objednávka pro' }), h('span', { text: `${p.firstName} ${p.lastName}` })),
           i === 0 && h('div', { class: 'row' }, h('span', { class: 'l mono', text: 'E-mail' }), h('span', { text: p.email })),
           dietOf(p) && h('div', { class: 'row' }, h('span', { class: 'l mono', text: 'Dieta' }), h('span', { text: dietOf(p) }))]);
+        const cCompany = check('billCompany', B.companyLabel), cProforma = check('billProforma', B.proformaLabel);
+        cCompany.querySelector('input').checked = bl.company; cProforma.querySelector('input').checked = bl.proforma;
+        const reqNote = h('p', { class: 'notice', text: B.requiredNote.replace('{amount}', czk(Math.ceil(B.requiredAbove))) });
+        const ares = h('p', { class: 'prose dim full', role: 'status', hidden: true });
+        const fieldsBox = h('div', { class: 'fields' });
+        const billBox = h('div', { class: 'billing' }, reqNote, fieldsBox);
+        const payText = h('p', { class: 'prose' });
+        const status = h('p', { class: 'prose dim', hidden: true });
+        const btn = h('button', { class: 'btn alt', type: 'submit', text: 'Odeslat objednávku' });
         const form = h('form', { class: 'step', novalidate: true },
           h('div', { class: 'sumbox' },
             h('div', { class: 'row' }, h('span', { class: 'l mono', text: state.qty > 1 ? `${t.name} × ${state.qty}` : t.name }), h('span', { text: czk(total()) })),
             ...rows,
             h('div', { class: 'row total' }, h('span', { text: 'Celkem' }), h('span', { text: czk(total()) }))),
-          h('p', { class: 'prose', text: `Platba probíhá bankovním převodem. Platební údaje (číslo účtu, variabilní symbol a QR kód) vám po odeslání objednávky pošleme na ${state.email}.` }),
+          h('p', { class: 'prose dim', text: B.vatNote }),
+          h('div', { class: 'stack' }, cCompany, cProforma),
+          billBox, payText, status,
           h('div', { class: 'cta-row' },
-            h('button', { class: 'btn ghost', type: 'button', onclick: step1, text: 'Zpět' }),
-            h('button', { class: 'btn alt', type: 'submit', text: 'Odeslat objednávku' })));
+            h('button', { class: 'btn ghost', type: 'button', onclick: step1, text: 'Zpět' }), btn));
+        const MAP = { ico: 'bIco', dic: 'bDic', name: 'bName', street: 'bStreet', city: 'bCity', zip: 'bZip', country: 'bCountry', email: 'bEmail' };
+        const MAXLEN = { bIco: 12, bDic: 14, bName: 120, bStreet: 120, bCity: 60, bZip: 12, bCountry: 60, bEmail: 120 };
+        const read = () => {
+          for (const [k, id] of Object.entries(MAP)) { const el = form.elements[id]; if (el) bl[k] = clean(el.value).trim(); }
+          bl.company = form.elements.billCompany.checked; bl.proforma = form.elements.billProforma.checked;
+        };
+        const fill = () => { for (const [k, id] of Object.entries(MAP)) { const el = form.elements[id]; if (el) el.value = bl[k]; } };
+        const setAres = (msg) => { ares.textContent = msg; ares.hidden = !msg; };
+        const drawBilling = () => {
+          const o = isOpen(), co = bl.company;
+          billBox.hidden = !o; reqNote.hidden = !over();
+          if (!o) return;
+          if (!co && !bl.name) { const p = state.people[0]; bl.name = `${p.firstName} ${p.lastName}`.trim(); bl.auto = true; }
+          fieldsBox.replaceChildren(...[
+            co && field('bIco', 'IČO', 'text', { required: true, im: 'numeric' }),
+            co && field('bDic', 'DIČ (pokud máte)'),
+            co && ares,
+            field('bName', co ? 'Název firmy' : 'Jméno nebo název', 'text', { required: true, ac: co ? 'organization' : 'name', full: true }),
+            field('bStreet', 'Ulice a číslo popisné', 'text', { required: true, ac: 'address-line1', full: true }),
+            field('bCity', 'Město', 'text', { required: true, ac: 'address-level2' }),
+            field('bZip', 'PSČ', 'text', { required: true, ac: 'postal-code' }),
+            field('bCountry', 'Země', 'text', { required: true, ac: 'country-name' }),
+            field('bEmail', 'Fakturační e-mail, pokud jiný', 'email', { im: 'email' })].filter(Boolean));
+          for (const [id, n] of Object.entries(MAXLEN)) { const el = form.elements[id]; if (el) el.maxLength = n; }
+          fill();
+        };
+        const valid = () => !isOpen() || !!(bl.name && bl.street && bl.city && bl.zip && bl.country && (!bl.company || bl.ico) && (!bl.email || emailOk(bl.email)));
+        const refresh = () => {
+          btn.disabled = !valid();
+          status.hidden = !btn.disabled; status.textContent = B.missing;
+          payText.textContent = `Platba probíhá bankovním převodem. Platební údaje (číslo účtu, variabilní symbol a QR kód) vám po odeslání objednávky pošleme na ${state.email}.` + (bl.proforma ? ' ' + B.proformaNote : '');
+        };
+        let seq = 0;
+        const lookup = async () => {
+          const v = bl.ico.replace(/\s/g, '');
+          if (!/^\d{8}$/.test(v)) { bl.looked = ''; setAres(''); return; }
+          if (v === bl.looked) return;
+          if (!icoOk(v)) { setAres(B.icoBad); return; }
+          bl.looked = v; const my = ++seq; setAres(B.aresLoading);
+          const d = await aresFetch(v);
+          if (my !== seq || !form.isConnected) return;
+          if (!d) { bl.looked = ''; setAres(B.aresFail); return; }
+          Object.assign(bl, d, { auto: false });
+          fill(); setAres(B.aresOk); refresh();
+        };
+        form.addEventListener('input', (e) => {
+          read(); if (e.target.name === 'bName') bl.auto = false;
+          refresh(); if (e.target.name === 'bIco') lookup();
+        });
+        form.addEventListener('change', (e) => {
+          if (!/^bill/.test(e.target.name || '')) return;
+          read();
+          if (bl.company && bl.auto) { bl.name = ''; bl.auto = false; }
+          drawBilling(); refresh();
+          if (bl.company) lookup();
+        });
         form.addEventListener('submit', async (e) => {
           e.preventDefault();
+          if (btn.disabled) return;
           state.method = 'transfer';
-          form.querySelector('button[type=submit]').disabled = true;
-          track('add_payment_info', { currency: 'CZK', value: total(), payment_type: state.method, items: gaItems });
-          await submitRegistration({ type: 'ticket', ticket: t.id, qty: state.qty, email: state.people[0].email, people: state.people.map((p) => ({ ...p, diet: p.diet.map((i) => C.diet[i]) })) });
+          btn.disabled = true;
+          const billing = isOpen() ? { type: kind(), ...(bl.company && { ico: bl.ico.replace(/\s/g, ''), dic: bl.dic }), name: bl.name, street: bl.street, city: bl.city, zip: bl.zip, country: bl.country, email: bl.email || state.email, proforma: bl.proforma } : null;
+          track('add_payment_info', { currency: 'CZK', value: total(), payment_type: state.method, invoice: kind(), proforma: bl.proforma, items: gaItems });
+          await submitRegistration({ type: 'ticket', ticket: t.id, qty: state.qty, email: state.people[0].email, billing, people: state.people.map((p) => ({ ...p, diet: p.diet.map((i) => C.diet[i]) })) });
           step3();
         });
+        drawBilling(); refresh();
         setHead('Krok 2 ze 3', 'Shrnutí a platba'); setBar(1);
         main.replaceChildren(form);
         form.querySelector('button[type=submit]')?.focus();
+        if (bl.company) lookup();
       };
 
       const step3 = () => {
@@ -531,7 +629,7 @@
         setHead('Krok 3 ze 3', 'Objednávka přijata'); setBar(2);
         main.replaceChildren(h('div', { class: 'step done' },
           h('div', { class: 'big', text: '✓' }),
-          h('p', { text: `Platební údaje k převodu pošleme na ${state.email}. Vstupenku dostanete po přijetí platby.` }),
+          h('p', { text: `Platební údaje ${state.billing.proforma ? 'a zálohovou fakturu ' : ''}k převodu pošleme na ${state.email}. Vstupenku dostanete po přijetí platby.` }),
           h('button', { class: 'btn', type: 'button', onclick: closeModal, text: 'Zavřít' })));
         main.querySelector('button').focus();
       };

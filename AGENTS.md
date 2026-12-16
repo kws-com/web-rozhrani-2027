@@ -34,8 +34,16 @@ Landing page for Rozhraní 2027 (Court of Moravia serious-games conference, Brno
   - Checkout funnel: `begin_checkout` → `checkout_step` {step: 2} → `add_payment_info` → `registration_complete`. Abandonment: `checkout_abandon` {step, last_field}. Validation: `form_error` {form, step, fields}.
   - Interest form: `interest_open` → `interest_submit`; `interest_abandon` {step, last_field}.
   - `js_error` {message, source}, at most 5 per visit.
+- `add_payment_info` also carries `invoice` (`none`|`person`|`company`) and `proforma` (bool), never the billing values themselves.
 - `registration_complete` is a stand-in. When a real payment gateway exists, replace it with the standard `purchase` event with `transaction_id`.
 - Register these custom dimensions (event scope) in GA admin: `cta`, `location`, `section`, `link_domain`, `step`, `last_field`, `form`, `fields`, `payment_type`, `wave`, `event_id`. Mark `registration_complete` and `interest_submit` as key events.
+
+## Billing (checkout step 2)
+- All texts and settings live in `content.json` → `billing`: `requiredAbove` (billing data required when the order total is above it, 9 999,99 = from 10 000 Kč), `aresUrl`, labels.
+- Below the limit billing is optional: the visitor opens it with “Objednávám na firmu” or “Potřebuji fakturu předem” (opt-in, default off). Above it the form is always open; without the company box it asks for name and address only.
+- Company mode: IČO first, checked locally (mod 11), then ARES is called straight from the browser and fills name, DIČ and address (editable). If ARES fails or the IČO is foreign, the visitor fills it in by hand; nothing blocks. If ARES ever lacks CORS headers, point `aresUrl` at a Cloudflare Worker proxy that returns the same JSON.
+- Payload gets `billing: null | {type: 'company'|'person', ico?, dic?, name, street, city, zip, country, email, proforma}`.
+- We are not VAT payers, so prices are final (`billing.vatNote`).
 
 ## Privacy
 - Do not put secrets, API tokens or internal data (budgets, capacities, owners) into this repo or the page.
