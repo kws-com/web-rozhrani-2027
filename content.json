@@ -598,6 +598,7 @@
     }
   },
   "registration": {
+    "back": "Zpět k úpravě údajů",
     "url": "https://api.courtofmoravia.com/api/event-registration",
     "fallback": {
       "title": "Odeslání se nepodařilo potvrdit",

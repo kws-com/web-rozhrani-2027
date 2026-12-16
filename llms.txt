@@ -42,7 +42,7 @@ Menší otevřené akce v průběhu roku 2027, na které se lze hlásit s výhod
 
 ## Odkazy
 
-- [Hlavní stránka](https://rozhrani.org/): termín, vstupenky, řečníci, témata, Playground, galerie, ohlasy
-- [Informace: kontakt, FAQ a ochrana osobních údajů](https://rozhrani.org/informace.html): odpovědi na nejčastější otázky účastníků
+- [Hlavní stránka](https://www.rozhrani.org/): termín, vstupenky, řečníci, témata, Playground, galerie, ohlasy
+- [Informace: kontakt, FAQ a ochrana osobních údajů](https://www.rozhrani.org/informace.html): odpovědi na nejčastější otázky účastníků
 - [Rozhraní 2026](https://2026.rozhrani.org/): předchozí ročník
 - [Rozhraní 2025](https://2025.rozhrani.org/): první ročník

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://rozhrani.org/sitemap.xml
+Sitemap: https://www.rozhrani.org/sitemap.xml

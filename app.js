@@ -236,8 +236,11 @@
   const startFlow = (name) => { flow = { name, step: 1, done: false, last: '' }; };
   document.addEventListener('focusin', (e) => { if (flow && e.target.name) flow.last = String(e.target.name).slice(0, 40); });
   let modalOpener = null;
+  let saveModal = null;
+  addEventListener('pagehide', () => saveModal?.());
   function lockScroll(on) { document.body.style.overflow = on || $('#modal').classList.contains('open') || $('#lb').classList.contains('open') ? 'hidden' : ''; }
   function openModal(build) {
+    saveModal?.(); saveModal = null;
     modalOpener = document.activeElement;
     $('#modal-box').classList.remove('wide');
     const box = $('#modal-box'); box.replaceChildren(); build(box);
@@ -245,6 +248,7 @@
     (box.querySelector('input,select,button.btn') || $('#modal-close')).focus({ preventScroll: true });
   }
   function closeModal() {
+    saveModal?.(); saveModal = null;
     if (flow && !flow.done) track(flow.name + '_abandon', { step: flow.step, last_field: flow.last });
     flow = null;
     $('#modal').classList.remove('open'); $('#modal').hidden = true; lockScroll(false);
@@ -394,10 +398,40 @@
       const t = activeTicket(ticketId);
       const gaItems = [{ item_id: t.id, item_name: 'Vstupenka ' + t.name, price: t.price, quantity: 1 }];
       startFlow('checkout');
+      const checkoutFlow = flow;
       track('begin_checkout', { currency: 'CZK', value: t.price, wave: t.id, items: gaItems });
       const last = C.diet.length - 1; /* poslední volba = Jiné, první = Nemám */
       const blank = () => ({ firstName: '', lastName: '', email: '', nick: '', company: '', position: '', diet: [], dietOther: '' });
       const state = { method: 'transfer', qty: 1, cur: 0, people: [blank()], recordConsent: false, terms: false, email: '', billing: { company: false, proforma: false, auto: false, looked: '', ico: '', dic: '', name: '', street: '', city: '', zip: '', country: C.billing.country, email: '' } };
+      const draftKey = 'rzhr27-registration-' + t.id;
+      let savedStep = 1, result = { status: 'idle', code: null };
+      try {
+        const draft = JSON.parse(localStorage.getItem(draftKey));
+        if (draft?.version === 1 && Array.isArray(draft.state?.people) && draft.state.people.length) {
+          const s = draft.state;
+          state.people = s.people.slice(0, 5).map((person) => {
+            const p = blank();
+            for (const key of Object.keys(p)) {
+              if (key === 'diet') p.diet = Array.isArray(person?.diet) ? person.diet.filter((i) => Number.isInteger(i) && i >= 0 && i < C.diet.length) : [];
+              else if (typeof person?.[key] === 'string') p[key] = clean(person[key]);
+            }
+            return p;
+          });
+          state.qty = state.people.length;
+          state.cur = Number.isInteger(s.cur) ? Math.max(0, Math.min(state.qty - 1, s.cur)) : 0;
+          state.recordConsent = s.recordConsent === true; state.terms = s.terms === true;
+          state.email = state.people[0].email;
+          for (const key of Object.keys(state.billing)) if (typeof s.billing?.[key] === typeof state.billing[key]) state.billing[key] = s.billing[key];
+          state.billing.looked = '';
+          savedStep = draft.step === 2 ? 2 : 1;
+          if (['idle', 'blocked', 'success'].includes(draft.result?.status)) result = draft.result;
+          else if (draft.result?.status === 'pending') result = { status: 'blocked', code: 'REQUEST_IN_PROGRESS' };
+        }
+      } catch { /* Neplatný nebo nedostupný koncept neblokuje formulář. */ }
+      const save = () => {
+        try { localStorage.setItem(draftKey, JSON.stringify({ version: 1, state, step: savedStep, result })); } catch { /* Formulář funguje i bez úložiště. */ }
+      };
+      const messageFor = (code) => Object.hasOwn(C.registration.errors, code) ? C.registration.errors[code] : C.registration.fallback;
       const total = () => t.price * state.qty;
       const badge = buildBadge();
       if (t.tone === 'violet') badge.el.querySelector('.badge').classList.add('violet');
@@ -414,6 +448,7 @@
       const TEXT = ['firstName', 'lastName', 'email', 'nick', 'company', 'position'];
 
       const step1 = () => {
+        savedStep = 1; save();
         if (flow) flow.step = 1;
         const MAX = 5;
         const emailOk = (s) => /^\S+@\S+\.\S+$/.test(s);
@@ -443,6 +478,7 @@
           state.recordConsent = form.elements.recordConsent.checked;
           state.terms = form.elements.terms.checked;
           state.email = state.people[0].email;
+          save();
         };
         const refresh = () => {
           const bad = state.people.map((p, i) => (personOk(p, i) ? 0 : i + 1)).filter(Boolean);
@@ -462,7 +498,7 @@
         const drawTabs = () => {
           tabs.hidden = state.qty < 2;
           tabs.replaceChildren(...state.people.map((_, i) => h('button', { type: 'button', class: 'ptab' + (i === state.cur ? ' on' : ''), role: 'tab', 'aria-selected': String(i === state.cur), text: 'Osoba ' + (i + 1),
-            onclick: () => { if (i === state.cur) return; read(); state.cur = i; drawTabs(); drawPanel(); syncBadge(); refresh(); } })));
+            onclick: () => { if (i === state.cur) return; read(); state.cur = i; save(); drawTabs(); drawPanel(); syncBadge(); refresh(); } })));
         };
         const drawPanel = () => {
           const p = state.people[state.cur];
@@ -509,6 +545,7 @@
           state.people.length = n;
           state.qty = n;
           if (state.cur >= n) state.cur = n - 1;
+          save();
           drawTabs(); drawPanel(); syncBadge(); setTk(); refresh();
         };
         qtyIn.addEventListener('input', () => setQty(qtyIn.value));
@@ -516,7 +553,9 @@
 
         form.elements.recordConsent.checked = state.recordConsent;
         form.elements.terms.checked = state.terms;
+        saveModal = read;
         form.addEventListener('input', () => { caps(); read(); syncBadge(); refresh(); });
+        form.addEventListener('change', () => { read(); syncBadge(); refresh(); });
         form.addEventListener('submit', (e) => {
           e.preventDefault(); read(); refresh();
           if (btn.disabled) return;
@@ -529,6 +568,7 @@
       };
 
       const step2 = () => {
+        savedStep = 2; save();
         flow.step = 2; gaItems[0].quantity = state.qty; track('checkout_step', { step: 2 });
         const B = C.billing, bl = state.billing;
         /* Pod limitem je fakturace volitelná, nad limitem povinná. Firma a záloha ji otevřou vždy. */
@@ -551,7 +591,8 @@
         const btn = h('button', { class: 'btn alt', type: 'submit', text: 'Odeslat objednávku' });
         const errorTitle = h('strong'), errorText = h('span');
         const submitError = h('div', { class: 'notice', role: 'alert', hidden: true }, errorTitle, h('br'), errorText);
-        let submitting = false;
+        let submitting = result.status === 'pending' || result.status === 'blocked';
+        const back = h('button', { class: 'btn ghost', type: 'button', onclick: () => { if (result.status !== 'pending') { read(); step1(); } }, text: C.registration.back });
         const form = h('form', { class: 'step', novalidate: true },
           h('div', { class: 'sumbox' },
             h('div', { class: 'row' }, h('span', { class: 'l mono', text: state.qty > 1 ? `${t.name} × ${state.qty}` : t.name }), h('span', { text: czk(total()) })),
@@ -561,12 +602,13 @@
           h('div', { class: 'stack' }, cCompany, cProforma),
           billBox, payText, status, submitError,
           h('div', { class: 'cta-row' },
-            h('button', { class: 'btn ghost', type: 'button', onclick: () => { if (!submitting) step1(); }, text: 'Zpět' }), btn));
+            back, btn));
         const MAP = { ico: 'bIco', dic: 'bDic', name: 'bName', street: 'bStreet', city: 'bCity', zip: 'bZip', country: 'bCountry', email: 'bEmail' };
         const MAXLEN = { bIco: 12, bDic: 14, bName: 120, bStreet: 120, bCity: 60, bZip: 12, bCountry: 60, bEmail: 120 };
         const read = () => {
           for (const [k, id] of Object.entries(MAP)) { const el = form.elements[id]; if (el) bl[k] = clean(el.value).trim(); }
           bl.company = form.elements.billCompany.checked; bl.proforma = form.elements.billProforma.checked;
+          save();
         };
         const fill = () => { for (const [k, id] of Object.entries(MAP)) { const el = form.elements[id]; if (el) el.value = bl[k]; } };
         const setAres = (msg) => { ares.textContent = msg; ares.hidden = !msg; };
@@ -605,6 +647,7 @@
           if (my !== seq || !form.isConnected) return;
           if (!d) { bl.looked = ''; setAres(B.aresFail); return; }
           Object.assign(bl, d, { auto: false });
+          save();
           fill(); setAres(B.aresOk); refresh();
         };
         form.addEventListener('input', (e) => {
@@ -616,12 +659,16 @@
           read();
           if (bl.company && bl.auto) { bl.name = ''; bl.auto = false; }
           drawBilling(); refresh();
+          save();
           if (bl.company) lookup();
         });
         form.addEventListener('submit', async (e) => {
           e.preventDefault();
           if (submitting || btn.disabled) return;
+          read();
+          if (result.status === 'success') { step3(); return; }
           submitting = true;
+          result = { status: 'pending', code: null }; save(); back.disabled = true;
           submitError.hidden = true;
           state.method = 'transfer';
           btn.disabled = true;
@@ -629,10 +676,12 @@
           track('add_payment_info', { currency: 'CZK', value: total(), payment_type: state.method, invoice: kind(), proforma: bl.proforma, items: gaItems });
           try {
             await submitRegistration({ type: 'ticket', ticket: t.id, qty: state.qty, email: state.people[0].email, billing, people: state.people.map((p) => ({ ...p, diet: p.diet.map((i) => C.diet[i]) })) });
-            if (form.isConnected) step3();
+            result = { status: 'success', code: null }; save();
+            if (flow === checkoutFlow && $('#modal').classList.contains('open') && main.contains(form)) step3(true);
           } catch (error) {
-            const message = Object.hasOwn(C.registration.errors, error.code) ? C.registration.errors[error.code] : C.registration.fallback;
+            const message = messageFor(error.code);
             submitting = !!message.blockRetry;
+            result = { status: submitting ? 'blocked' : 'idle', code: error.code || 'UNKNOWN' }; save(); back.disabled = false;
             errorTitle.textContent = message.title;
             errorText.textContent = message.text;
             refresh();
@@ -640,16 +689,22 @@
           }
         });
         drawBilling(); refresh();
+        saveModal = read;
+        if (result.code || result.status === 'blocked') {
+          const message = messageFor(result.code);
+          errorTitle.textContent = message.title; errorText.textContent = message.text; submitError.hidden = false;
+        }
         setHead('Krok 2 ze 3', 'Shrnutí a platba'); setBar(1);
         main.replaceChildren(form);
         form.querySelector('button[type=submit]')?.focus();
         if (bl.company) lookup();
       };
 
-      const step3 = () => {
+      const step3 = (completedNow = false) => {
+        saveModal = save; save();
         flow.step = 3; flow.done = true;
         /* Zástupná objednávka. Až bude platební brána, změnit na standardní událost 'purchase' s transaction_id. */
-        track('registration_complete', { currency: 'CZK', value: total(), payment_type: state.method, wave: t.id, items: gaItems });
+        if (completedNow) track('registration_complete', { currency: 'CZK', value: total(), payment_type: state.method, wave: t.id, items: gaItems });
         setHead('Krok 3 ze 3', 'Objednávka přijata'); setBar(2);
         main.replaceChildren(h('div', { class: 'step done' },
           h('div', { class: 'big', text: '✓' }),
@@ -657,7 +712,9 @@
           h('button', { class: 'btn', type: 'button', onclick: closeModal, text: 'Zavřít' })));
         main.querySelector('button').focus();
       };
-      step1();
+      if (result.status === 'success') step3();
+      else if (savedStep === 2) step2();
+      else step1();
     });
   }
 
