@@ -265,6 +265,8 @@ fieldset{border:0;padding:0;display:flex;flex-direction:column;gap:var(--s2)}
 .steps i{flex:1;height:4px;background:var(--grey-d);transition:background .15s ease-in-out}
 .steps i.on{background:var(--teal)}
 .done{align-items:flex-start}
+.done-actions{flex-wrap:nowrap}
+.done-actions .btn{padding-inline:var(--s2)}
 .done .big{font:300 2.5rem/1.1 var(--font-mono);color:var(--teal)}
 
 /* lightbox */

@@ -67,17 +67,28 @@
     };
   }
   async function submitRegistration(payload) {
-    const response = await fetch(C.registration.url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    const data = await response.json().catch(() => null);
-    const code = data?.code || data?.error?.code || (typeof data?.error === 'string' ? data.error : null);
-    if (!response.ok || data?.ok === false || data?.success === false || code && Object.hasOwn(C.registration.errors, code)) {
-      const error = new Error('Registration request failed');
-      error.code = code;
-      throw error;
+    const body = JSON.stringify(payload);
+    for (let attempt = 0; ; attempt++) {
+      const response = await fetch(C.registration.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body
+      });
+      const data = await response.json().catch(() => null);
+      const code = data?.status?.code || data?.code || data?.error?.code || (typeof data?.error === 'string' ? data.error : null);
+      const text = [data?.error?.text, data?.status?.text, data?.text].find(value => typeof value === 'string' && value.trim());
+      const responseText = text ? clean(text).trim() : null;
+      if (code === 'REGISTRATION_BUSY' && attempt < 3) {
+        await new Promise(resolve => setTimeout(resolve, 3000));
+        continue;
+      }
+      if (!response.ok || data?.ok === false || data?.success === false || code && Object.hasOwn(C.registration.errors, code)) {
+        const error = new Error('Registration request failed');
+        error.code = code;
+        error.responseText = responseText;
+        throw error;
+      }
+      return { code, text: responseText };
     }
   }
   const where = (el) => (el.closest('.fbar.top') ? 'topbar' : el.closest('.fbar.bot') ? 'footer' : el.closest('section[id]')?.id || 'page');
@@ -460,6 +471,8 @@
         try { localStorage.setItem(draftKey, JSON.stringify({ version: 1, state, step: savedStep, result, request })); } catch { /* Formulář funguje i bez úložiště. */ }
       };
       const messageFor = (code) => Object.hasOwn(C.registration.errors, code) ? C.registration.errors[code] : C.registration.fallback;
+      const withResponseText = (text, responseText) => [text, typeof responseText === 'string' ? responseText : ''].filter(Boolean).join(' ');
+      const errorTextFor = (code, text) => withResponseText(messageFor(code).text, text);
       const newOrderButton = () => h('button', {
         class: 'btn ghost', type: 'button', text: C.registration.newOrder,
         disabled: result.status === 'pending',
@@ -725,20 +738,24 @@
           payload.request_id = request.id;
           submitting = true;
           result = { status: 'pending', code: null }; save(); back.disabled = true; newOrder.disabled = true;
-          submitError.hidden = true;
+          submitError.setAttribute('role', 'status');
+          errorTitle.textContent = C.registration.processing.title;
+          errorText.textContent = C.registration.processing.text;
+          submitError.hidden = false;
           state.method = 'transfer';
           btn.disabled = true;
           track('add_payment_info', { currency: 'CZK', value: total(), payment_type: state.method, invoice: kind(), proforma: bl.proforma, items: gaItems });
           try {
-            await submitRegistration(payload);
-            result = { status: 'success', code: null }; save();
+            const response = await submitRegistration(payload);
+            result = { status: 'success', ...response }; save();
             if (flow === checkoutFlow && $('#modal').classList.contains('open') && main.contains(form)) step3(true);
           } catch (error) {
             const message = messageFor(error.code);
+            submitError.setAttribute('role', 'alert');
             submitting = !!message.blockRetry;
-            result = { status: submitting ? 'blocked' : 'idle', code: error.code || 'UNKNOWN' }; save(); back.disabled = false; newOrder.disabled = false;
+            result = { status: submitting ? 'blocked' : 'idle', code: error.code || 'UNKNOWN', text: error.responseText || null }; save(); back.disabled = false; newOrder.disabled = false;
             errorTitle.textContent = message.title;
-            errorText.textContent = message.text;
+            errorText.textContent = errorTextFor(result.code, result.text);
             refresh();
             submitError.hidden = false;
           }
@@ -749,7 +766,7 @@
         saveModal = read;
         if (result.code || result.status === 'blocked') {
           const message = messageFor(result.code);
-          errorTitle.textContent = message.title; errorText.textContent = message.text; submitError.hidden = false;
+          errorTitle.textContent = message.title; errorText.textContent = errorTextFor(result.code, result.text); submitError.hidden = false;
         }
         setHead('Krok 2 ze 3', 'Shrnutí a platba'); setBar(1);
         main.replaceChildren(form);
@@ -762,12 +779,14 @@
         flow.step = 3; flow.done = true;
         /* Zástupná objednávka. Až bude platební brána, změnit na standardní událost 'purchase' s transaction_id. */
         if (completedNow) track('registration_complete', { currency: 'CZK', value: total(), payment_type: state.method, wave: t.id, items: gaItems });
-        setHead('Krok 3 ze 3', 'Objednávka přijata'); setBar(2);
+        const message = Object.hasOwn(C.registration.successes, result.code) ? C.registration.successes[result.code] : null;
+        setHead('Krok 3 ze 3', message?.title || 'Objednávka přijata'); setBar(2);
         main.replaceChildren(h('div', { class: 'step done' },
           h('div', { class: 'big', text: '✓' }),
-          h('p', { text: `Platební údaje ${state.billing.proforma ? 'a zálohovou fakturu ' : ''}k převodu pošleme na ${state.email}. Vstupenku dostanete po přijetí platby.` }),
-          newOrderButton(),
-          h('button', { class: 'btn', type: 'button', onclick: closeModal, text: 'Zavřít' })));
+          message && h('strong', { text: message.title }),
+          h('p', { text: withResponseText(message ? message.text.replaceAll('${state.email}', () => state.email) : `Platební údaje ${state.billing.proforma ? 'a zálohovou fakturu ' : ''}k převodu pošleme na ${state.email}. Vstupenku dostanete po přijetí platby.`, result.text) }),
+          h('div', { class: 'cta-row done-actions' }, newOrderButton(),
+            h('button', { class: 'btn', type: 'button', onclick: closeModal, text: 'Zavřít' }))));
         main.querySelector('button').focus();
       };
       if (result.status === 'success') step3();

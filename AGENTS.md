@@ -49,6 +49,7 @@ Landing page for Rozhraní 2027 (Court of Moravia serious-games conference, Brno
 - `customer` is the first participant. Each participant has an `addition_info` object containing `nickname`, `company`, `position`, `diet`. `diet` is a comma-separated string of selected labels, with custom text included as `Jiné: <text>`; no separate `diet_other` field is sent. Every participant must supply a valid e-mail. The checkout does not collect phones; API phone fields are `null`. Both required consents appear on step 2 and persist with the draft.
 - Without billing details, billing is `{ "billing_type": "anonymous", "billing_preinvoice": false }`. Otherwise it uses `billing_type`, `billing_name`, `billing_company_id`, `billing_vat_id`, `billing_street`, `billing_city`, `billing_postal_code`, `billing_country`, `billing_preinvoice`. `billing_country` contains the country entered in the form without code conversion.
 - The persisted request UUID is reused for identical payloads, including retries and reloads. Changing the payload creates a new UUID. Pending, uncertain or successful submissions retain their existing duplicate-submission protection.
+- `REGISTRATION_BUSY` automatically retries up to three times after 3 seconds each, reusing the exact JSON body and request UUID. Processing stays visible throughout; success or any other error stops automatic retries.
 - We are not VAT payers, so prices are final (`billing.vatNote`).
 
 ## Privacy

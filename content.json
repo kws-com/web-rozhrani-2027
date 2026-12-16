@@ -607,11 +607,32 @@
     "newOrderConfirm": "Začít novou objednávku? Vyplněné údaje této objednávky se vymažou.",
     "newOrderUncertain": "Předchozí objednávka už může být přijata nebo zpracovávána. Nová objednávka může vytvořit duplicitní registraci. Přesto začít znovu a vymazat vyplněné údaje?",
     "url": "https://api.courtofmoravia.com/api/testreg",
+    "processing": {
+      "title": "Zpracováváme vaši objednávku…",
+      "text": "Počkejte prosím na potvrzení odeslání."
+    },
     "fallback": {
       "title": "Odeslání se nepodařilo potvrdit",
       "text": "Odeslání objednávky se nepodařilo potvrdit. Zkontrolujte připojení a zkuste to znovu. Pokud potíže přetrvávají, napište na info@courtofmoravia.com."
     },
+    "successes": {
+      "REGISTERED": {
+        "http": 200,
+        "title": "Registrace přijata",
+        "text": "Vaše registrace byla úspěšně přijata. Další informace vám zašleme na ${state.email}."
+      },
+      "WAITLIST": {
+        "http": 200,
+        "title": "Zařazeni mezi náhradníky",
+        "text": "Kapacita akce je momentálně naplněna. Zařadili jsme vás mezi náhradníky. Pokud se uvolní místo, budeme vás kontaktovat na ${state.email}."
+      }
+    },
     "errors": {
+      "WRITE_ERROR": {
+        "http": 422,        
+        "title": "Registraci se nepodařilo uložit",
+        "text": "Při ukládání registrace došlo k chybě."
+      },
       "INVALID_REQUEST": {
         "http": 400,
         "title": "Neplatné údaje",

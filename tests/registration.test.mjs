@@ -7,9 +7,12 @@ const app = fs.readFileSync('app.js', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 const key = 'rzhr27-registration-regular';
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
-async function setup({ stored, code = 'INVALID_PARTICIPANT', pending = false, success = false, noStorage = false } = {}) {
+async function setup({ stored, code = 'INVALID_PARTICIPANT', pending = false, success = false, successCode, noStorage = false, responseBody, httpStatus, responses } = {}) {
   const dom = new JSDOM(html, { url: 'https://rozhrani.org/?today=2027-01-01', runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: new VirtualConsole() });
   const w = dom.window, d = w.document;
+  const retryTimers = [];
+  const originalTimeout = w.setTimeout.bind(w);
+  w.setTimeout = (callback, delay, ...args) => delay === 3000 ? (retryTimers.push({ callback, delay }), retryTimers.length) : originalTimeout(callback, delay, ...args);
   w.matchMedia = () => ({ matches: false, addEventListener() {} });
   w.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
   w.HTMLElement.prototype.scrollIntoView = function () {};
@@ -23,8 +26,13 @@ async function setup({ stored, code = 'INVALID_PARTICIPANT', pending = false, su
     assert.equal(url, content.registration.url);
     assert.equal(options.method, 'POST');
     requests.push(JSON.parse(options.body));
+    if (responses) {
+      const next = responses[Math.min(calls - 1, responses.length - 1)];
+      return { ok: next.status < 400, status: next.status, json: async () => next.body };
+    }
     if (pending) await new Promise(resolve => { release = resolve; });
-    return { ok: success, json: async () => success ? { ok: true } : { code } };
+    const status = httpStatus ?? (success ? 200 : 400);
+    return { ok: status >= 200 && status < 300, status, json: async () => responseBody ?? (success ? { success: true, status: { code: successCode } } : { code }) };
   };
   w.eval(app); await tick(); await tick();
   const open = () => d.querySelector('[data-ticket="regular"]').click();
@@ -42,13 +50,15 @@ async function setup({ stored, code = 'INVALID_PARTICIPANT', pending = false, su
   const agree = () => { change('recordConsent', true); change('terms', true); };
   const back = () => [...form().querySelectorAll('button[type=button]')].find(b => b.textContent === content.registration.back).click();
   const close = () => d.querySelector('#modal-close').click();
-  return { dom, w, d, open, form, change, submit, fill, agree, back, close, requests, calls: () => calls, release: () => release(), stored: () => w.localStorage.getItem(key) };
+  const retry = async () => { const timer = retryTimers.shift(); assert.ok(timer); assert.equal(timer.delay, 3000); timer.callback(); await tick(); await tick(); };
+  return { dom, w, d, open, form, change, submit, fill, agree, back, close, requests, retryTimers, retry, calls: () => calls, release: () => release(), stored: () => w.localStorage.getItem(key) };
 }
 test('all API errors show their exact messages and allow returning to saved participant details', async () => {
   for (const [code, message] of Object.entries(content.registration.errors)) {
     const s = await setup({ code });
     try {
       s.open(); s.fill(); await s.submit(); s.agree(); await s.submit();
+      if (code === 'REGISTRATION_BUSY') for (let i = 0; i < 3; i++) await s.retry();
       const alert = s.form().querySelector('[role=alert]');
       assert.equal(alert.hidden, false);
       assert.equal(alert.querySelector('strong').textContent, message.title);
@@ -56,10 +66,73 @@ test('all API errors show their exact messages and allow returning to saved part
       s.back(); assert.equal(s.form().elements.firstName.value, 'Test');
       await s.submit();
       assert.equal(s.form().querySelector('[type=submit]').disabled, !!message.blockRetry);
-      assert.equal(s.calls(), 1);
+      assert.equal(s.calls(), code === 'REGISTRATION_BUSY' ? 4 : 1);
     } finally { s.dom.window.close(); }
   }
 });
+test('busy retries keep processing and the exact payload, then stop after three retries', async () => {
+  const s = await setup({ code: 'REGISTRATION_BUSY', httpStatus: 409 });
+  try {
+    s.open(); s.fill(); await s.submit(); s.agree(); await s.submit();
+    const first = JSON.stringify(s.requests[0]);
+    for (let i = 0; i < 3; i++) {
+      assert.equal(s.calls(), i + 1);
+      assert.equal(s.retryTimers.length, 1);
+      assert.equal(JSON.parse(s.stored()).result.status, 'pending');
+      assert.equal(s.form().querySelector('[role=status].notice strong').textContent, content.registration.processing.title);
+      assert.equal(s.form().querySelector('[type=submit]').disabled, true);
+      await s.submit(); assert.equal(s.calls(), i + 1);
+      await s.retry();
+    }
+    assert.equal(s.calls(), 4);
+    assert.equal(s.retryTimers.length, 0);
+    assert.ok(s.requests.every(request => JSON.stringify(request) === first));
+    assert.equal(s.form().querySelector('[role=alert] strong').textContent, content.registration.errors.REGISTRATION_BUSY.title);
+    assert.equal(s.form().querySelector('[type=submit]').disabled, false);
+  } finally { s.dom.window.close(); }
+});
+
+test('busy retry stops immediately on success or a different error', async () => {
+  for (const success of [true, false]) {
+    const s = await setup({ responses: [
+      { status: 200, body: { success: false, error: { code: 'REGISTRATION_BUSY' } } },
+      { status: 200, body: success ? { success: true, status: { code: 'WAITLIST' } } : { success: false, error: { code: 'WRITE_ERROR', text: 'Write failed' } } }
+    ] });
+    try {
+      s.open(); s.fill(); await s.submit(); s.agree(); await s.submit();
+      await s.retry();
+      assert.equal(s.calls(), 2);
+      assert.deepEqual(s.requests[1], s.requests[0]);
+      assert.equal(s.retryTimers.length, 0);
+      if (success) assert.equal(s.d.querySelector('.done strong').textContent, content.registration.successes.WAITLIST.title);
+      else assert.equal(s.form().querySelector('[role=alert] strong').textContent, content.registration.errors.WRITE_ERROR.title);
+    } finally { s.dom.window.close(); }
+  }
+});
+
+test('nested WRITE_ERROR is handled even with HTTP 200 and preserves details and retry ID', async () => {
+  const returnedText = 'Chyba zápisu <img src=x onerror=alert(1)>';
+  const s = await setup({ httpStatus: 200, responseBody: { success: false, error: { code: 'WRITE_ERROR', text: returnedText } } });
+  try {
+    s.open(); s.fill(); await s.submit(); s.agree(); await s.submit();
+    const alert = s.form().querySelector('[role=alert]');
+    assert.equal(alert.hidden, false);
+    assert.equal(alert.querySelector('strong').textContent, content.registration.errors.WRITE_ERROR.title);
+    assert.equal(alert.querySelector('span').textContent, content.registration.errors.WRITE_ERROR.text + ' ' + returnedText);
+    assert.equal(alert.querySelector('img'), null);
+    assert.equal(s.d.querySelector('.done'), null);
+    assert.equal(s.form().querySelector('[type=submit]').disabled, false);
+    assert.equal(JSON.parse(s.stored()).state.people[0].email, 'test@example.com');
+    assert.equal(JSON.parse(s.stored()).result.code, 'WRITE_ERROR');
+    assert.equal(JSON.parse(s.stored()).result.text, returnedText);
+    s.close(); s.open();
+    assert.equal(s.form().querySelector('[role=alert] span').textContent, content.registration.errors.WRITE_ERROR.text + ' ' + returnedText);
+    await s.submit();
+    assert.equal(s.calls(), 2);
+    assert.equal(s.requests[1].request_id, s.requests[0].request_id);
+  } finally { s.dom.window.close(); }
+});
+
 test('draft survives editing, closing, reloading, billing changes and forward/back navigation', async () => {
   const s = await setup(); let stored;
   try {
@@ -98,6 +171,10 @@ test('closing in flight preserves eventual success and reopening does not resend
   try {
     s.open(); s.fill(); await s.submit(); s.agree(); await s.submit();
     assert.equal(JSON.parse(s.stored()).result.status, 'pending');
+    const processing = s.form().querySelector('[role=status].notice');
+    assert.equal(processing.hidden, false);
+    assert.equal(processing.querySelector('strong').textContent, content.registration.processing.title);
+    assert.equal(processing.querySelector('span').textContent, content.registration.processing.text);
     s.close(); s.release(); await tick(); await tick();
     stored = s.stored(); assert.equal(JSON.parse(stored).result.status, 'success');
     s.open(); assert.match(s.d.querySelector('.reg-cart').textContent, /Objednávka přijata/);
@@ -107,6 +184,72 @@ test('closing in flight preserves eventual success and reopening does not resend
   try { restored.open(); assert.match(restored.d.querySelector('.reg-cart').textContent, /Objednávka přijata/); assert.equal(restored.calls(), 0); }
   finally { restored.dom.window.close(); }
 });
+test('processing message is replaced by the API error', async () => {
+  const s = await setup({ pending: true });
+  try {
+    s.open(); s.fill(); await s.submit(); s.agree(); await s.submit();
+    assert.equal(s.form().querySelector('[role=status].notice').hidden, false);
+    s.release(); await tick(); await tick();
+    assert.equal(s.form().querySelector('[role=status].notice'), null);
+    const alert = s.form().querySelector('[role=alert]');
+    assert.equal(alert.hidden, false);
+    assert.equal(alert.querySelector('strong').textContent, content.registration.errors.INVALID_PARTICIPANT.title);
+    assert.equal(s.form().querySelector('[type=submit]').disabled, false);
+  } finally { s.dom.window.close(); }
+});
+
+test('successful API codes display their messages and survive reopening and reload without resubmission', async () => {
+  for (const [code, message] of Object.entries(content.registration.successes)) {
+    const s = await setup({ success: true, successCode: code }); let stored;
+    const check = d => {
+      assert.equal(d.querySelector('.done strong').textContent, message.title);
+      assert.equal(d.querySelector('.done p').textContent, message.text.replaceAll('${state.email}', 'test@example.com'));
+      assert.ok(d.querySelector('.done p').textContent.includes('test@example.com'));
+      assert.equal(d.querySelector('#modal-title').textContent, message.title);
+      assert.equal(d.querySelector('.reg-main form'), null);
+      assert.equal(d.querySelectorAll('.done-actions > button').length, 2);
+    };
+    try {
+      s.open(); s.fill(); await s.submit(); s.agree(); await s.submit();
+      check(s.d);
+      assert.equal(JSON.parse(s.stored()).result.code, code);
+      s.close(); s.open(); check(s.d);
+      assert.equal(s.calls(), 1);
+      stored = s.stored();
+    } finally { s.dom.window.close(); }
+    const restored = await setup({ stored });
+    try { restored.open(); check(restored.d); assert.equal(restored.calls(), 0); }
+    finally { restored.dom.window.close(); }
+  }
+});
+
+test('all response texts are displayed as plain text and persist after reload', async () => {
+  const text = '<b>Podrobnosti z API</b>';
+  for (const [success, code, location] of [
+    [false, 'INVALID_REQUEST', 'error'], [false, 'UNKNOWN_CODE', 'root'],
+    [true, 'REGISTERED', 'status'], [true, 'WAITLIST', 'status'],
+    [true, 'REGISTERED', 'root'], [true, 'UNKNOWN_CODE', 'root']
+  ]) {
+    const responseBody = { success, ...(success ? { status: { code } } : { error: { code } }) };
+    if (location === 'root') responseBody.text = text;
+    else responseBody[location].text = text;
+    const s = await setup({ httpStatus: 200, responseBody }); let stored;
+    const check = d => {
+      const element = d.querySelector(success ? '.done p' : '[role=alert] span');
+      assert.ok(element.textContent.endsWith(text));
+      assert.equal(element.querySelector('b'), null);
+    };
+    try {
+      s.open(); s.fill(); await s.submit(); s.agree(); await s.submit();
+      check(s.d); stored = s.stored();
+      assert.equal(JSON.parse(stored).result.text, text);
+    } finally { s.dom.window.close(); }
+    const restored = await setup({ stored });
+    try { restored.open(); check(restored.d); assert.equal(restored.calls(), 0); }
+    finally { restored.dom.window.close(); }
+  }
+});
+
 test('new order clears a successful draft and submits identical details with a new request ID', async () => {
   const s = await setup({ success: true }); let stored, id;
   try {
