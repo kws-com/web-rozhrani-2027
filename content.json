@@ -752,7 +752,7 @@
     "consents": {
       "title": "Souhlasy *",
       "recording": "Souhlasím s pořizováním záznamu a jeho použitím pro reklamní účely. *",
-      "terms": "Souhlasím s obchodními podmínkami a zpracováním osobních údajů. *",
+      "terms": "Souhlasím s [obchodními podmínkami](informace.html#kontakt) a [zpracováním osobních údajů](informace.html#gdpr). *",
       "missing": "Potvrďte oba souhlasy."
     }
   },

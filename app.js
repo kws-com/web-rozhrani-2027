@@ -621,6 +621,8 @@
         let submitting = result.status === 'pending' || result.status === 'blocked';
         const back = h('button', { class: 'btn ghost', type: 'button', onclick: () => { if (result.status !== 'pending') { read(); step1(); } }, text: C.registration.back });
         const consents = C.registration.consents;
+        const terms = check('terms', '', true);
+        terms.querySelector('span').replaceChildren(...rich(consents.terms));
         const form = h('form', { class: 'step', novalidate: true },
           h('div', { class: 'sumbox' },
             h('div', { class: 'row' }, h('span', { class: 'l mono', text: state.qty > 1 ? `${t.name} × ${state.qty}` : t.name }), h('span', { text: czk(total()) })),
@@ -630,7 +632,7 @@
           h('div', { class: 'stack' }, cCompany, cProforma),
           billBox, payText,
           h('fieldset', { class: 'fld' }, h('legend', { text: consents.title }), h('div', { class: 'stack' },
-            check('recordConsent', consents.recording, true), check('terms', consents.terms, true))),
+            check('recordConsent', consents.recording, true), terms)),
           status, submitError,
           h('div', { class: 'cta-row' },
             back, btn));
@@ -903,7 +905,14 @@
     let m = t.match(/^\*\*([^*]+)\*\*$/);
     if (m) return h('b', { text: m[1] });
     m = t.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
-    if (m && /^(https?:|mailto:|tel:)/.test(m[2])) return h('a', Object.assign({ href: m[2], text: m[1] }, /^https?:/.test(m[2]) ? { target: '_blank', rel: 'noopener noreferrer' } : {}));
+    if (m) {
+      try {
+        const url = new URL(m[2], document.baseURI);
+        if (['http:', 'https:', 'mailto:', 'tel:'].includes(url.protocol)) return h('a', Object.assign(
+          { href: m[2], text: m[1] },
+          /^https?:$/.test(url.protocol) ? { target: '_blank', rel: 'noopener noreferrer' } : {}));
+      } catch { /* Neplatná adresa zůstane prostým textem. */ }
+    }
     return t;
   });
   function renderInformace() {

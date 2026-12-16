@@ -106,8 +106,7 @@ section{padding:calc(var(--s12) + var(--s6)) 0 var(--s12)}
 .ptabs[hidden]{display:none}
 .ptab{padding:var(--s1) var(--s3);min-height:40px;margin-right:calc(var(--stroke) * -1);border:var(--stroke) solid var(--grey-d);background:var(--black);color:var(--grey-l);font:400 var(--micro) var(--font-mono);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;transition:all .15s ease-in-out}
 .ptab:hover{color:var(--teal)}
-.person-link{padding:0;border:0;background:transparent;color:var(--teal);font:inherit;text-decoration:underline;text-underline-offset:.15em;cursor:pointer}
-.person-link:hover,.person-link:focus-visible{text-decoration-thickness:2px}
+.person-link{padding:0;border:0;background:transparent;color:var(--teal);font:inherit;cursor:pointer}
 .ptab.on{border-color:var(--teal);background:var(--teal-12);color:var(--teal);position:relative}
 
 /* hero */
