@@ -608,7 +608,7 @@
     "newOrderUncertain": "Předchozí objednávka už může být přijata nebo zpracovávána. Nová objednávka může vytvořit duplicitní registraci. Přesto začít znovu a vymazat vyplněné údaje?",
     "url": "https://api.courtofmoravia.com/api/testreg",
     "processing": {
-      "title": "Zpracováváme vaši objednávku…",
+      "title": "Zpracováváme vaši objednávku",
       "text": "Počkejte prosím na potvrzení odeslání."
     },
     "fallback": {
@@ -786,6 +786,7 @@
   "cookies": {
     "title": "Cookies a měření návštěvnosti",
     "text": "S vaším souhlasem měříme návštěvnost webu službou Google Analytics. Bez souhlasu se nic neukládá ani neodesílá.",
+    "previewText": "Tato verze webu má měření návštěvnosti vypnuté. Svou volbu si prohlížeč uloží pro tuto verzi webu.",
     "link": "Více v ochraně osobních údajů",
     "accept": "Přijmout",
     "reject": "Odmítnout",

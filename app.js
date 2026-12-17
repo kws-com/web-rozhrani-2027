@@ -94,7 +94,7 @@
   const where = (el) => (el.closest('.fbar.top') ? 'topbar' : el.closest('.fbar.bot') ? 'footer' : el.closest('section[id]')?.id || 'page');
   const track = (name, detail = {}) => {
     console.info('[ga]', name, detail);
-    if (window.gtag && consent.get() === 'granted') window.gtag('event', String(name).replace(/[^A-Za-z0-9_]/g, '_').slice(0, 40), detail);
+    if (gaOn && consent.get() === 'granted') window.gtag('event', String(name).replace(/[^A-Za-z0-9_]/g, '_').slice(0, 40), detail);
     window.dispatchEvent(new CustomEvent('cta', { detail: { name, ...detail } }));
   };
 
@@ -963,20 +963,24 @@
         F.groups.map((g) => h('div', { class: 'igroup' }, h('h3', { text: g.title }),
           h('div', { class: 'iqas' }, g.qa.map((x) => h('div', { class: 'iqa' }, h('h4', { text: x.q }), x.a.map((t) => p(t)), ul(x.list))))))),
       sect('gdpr', G.title, p(G.intro),
-        G.sections.filter((s) => !s.analytics || /^G-/i.test(C.analytics?.gaId || '')).map((s) => h('div', { class: 'igroup' }, h('h3', { text: s.title }),
+        G.sections.filter((s) => !s.analytics || measurementId()).map((s) => h('div', { class: 'igroup' }, h('h3', { text: s.title }),
           h('div', { class: 'iqas' }, h('div', { class: 'iqa' }, (s.p || []).map((t) => p(t)), ul(s.list), (s.after || []).map((t) => p(t)))))))));
   }
 
   /* ---------- analytika (Google Analytics 4) a souhlas s cookies ---------- */
-  /* Zapnutí: vyplnit analytics.gaId v content.json (G-XXXXXXXXXX). Bez ID se nic nenačítá a lišta se nezobrazí.
-     Skript Googlu se stáhne až po souhlasu. Odmítnutí nebo odvolání smaže cookies _ga*. */
+  const isProduction = ['https://rozhrani.org', 'https://www.rozhrani.org'].includes(location.origin);
   const CONSENT_KEY = 'rzhr27-cookies';
   const consent = {
     get() { try { return localStorage.getItem(CONSENT_KEY); } catch { return null; } },
     set(v) { try { localStorage.setItem(CONSENT_KEY, v); } catch { /* bez úložiště se lišta ukáže znovu */ } },
   };
+  function measurementId() {
+    const id = clean(C.analytics?.gaId || '').trim();
+    return /^G-[A-Z0-9]{4,}$/i.test(id) ? id : '';
+  }
   let gaId = '', gaOn = false;
   function gaStart() {
+    if (!gaId) return;
     if (gaOn) { window.gtag('consent', 'update', { analytics_storage: 'granted' }); return; }
     gaOn = true;
     window.dataLayer = window.dataLayer || [];
@@ -988,6 +992,7 @@
     document.head.append(h('script', { async: true, src: 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(gaId) }));
   }
   function gaStop() {
+    if (!gaId) return;
     if (gaOn) window.gtag('consent', 'update', { analytics_storage: 'denied' });
     const host = location.hostname.split('.');
     const domains = ['', ...host.map((_, i) => '; domain=' + (i ? '.' : '') + host.slice(i).join('.'))];
@@ -1002,14 +1007,14 @@
     document.body.append(h('div', { class: 'cookie', id: 'cookie', role: 'region', 'aria-label': K.title },
       h('div', { class: 'cookie-text' },
         h('b', { class: 'ctitle', text: K.title }),
-        h('p', {}, K.text + ' ', h('a', { href: '#gdpr', text: K.link }))),
+        h('p', {}, (isProduction ? K.text : K.previewText) + ' ', h('a', { href: 'informace.html#gdpr', text: K.link }))),
       h('div', { class: 'cookie-btns' },
         h('button', { class: 'btn alt', type: 'button', onclick: () => pick('granted'), text: K.accept }),
         h('button', { class: 'btn', type: 'button', onclick: () => pick('denied'), text: K.reject }))));
   }
   function initAnalytics() {
-    gaId = clean(C.analytics?.gaId || '').trim();
-    if (!/^G-[A-Z0-9]{4,}$/i.test(gaId)) { gaId = ''; return; }
+    gaId = isProduction ? measurementId() : '';
+    if (isProduction && !gaId) return;
     /* Odkaz v patičce umožní volbu kdykoliv změnit nebo odvolat. */
     $('.fbar.bot .ver')?.append(h('a', { href: '#', text: C.cookies.settings, onclick: (e) => { e.preventDefault(); cookieBar(); } }));
     const c = consent.get();

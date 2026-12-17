@@ -25,7 +25,7 @@ Landing page for Rozhraní 2027 (Court of Moravia serious-games conference, Brno
 - Check mobile (below 860px) as well as desktop.
 
 ## Analytics (Google Analytics 4)
-- Off until `analytics.gaId` in `content.json` is set (`G-XXXXXXXXXX`). Then a cookie bar appears on the first visit. The Google script loads only after the visitor accepts. The choice is stored in `localStorage` as `rzhr27-cookies`; the footer link “Cookies” reopens the bar so it can be changed or withdrawn.
+- GA4 runs only on `https://rozhrani.org` and `https://www.rozhrani.org`, with a valid `analytics.gaId` in `content.json` (`G-XXXXXXXXXX)) and after the visitor accepts. The cookie bar appears on the first visit to a production site with a valid ID and on non-production sites regardless of the ID. The choice is stored in `localStorage` as `rzhr27-cookies`. The footer link “Cookies” reopens the bar so it can be changed or withdrawn.
 - Events (all go through `track()` in `app.js`, only with consent, never with names, e-mails or other form values):
   - `cta_click` {cta, location}: any button with `data-open` (hero, topbar, tickets).
   - `section_view` {section}: once per visit when a section crosses the middle of the viewport.
